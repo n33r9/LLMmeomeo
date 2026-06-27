@@ -1,0 +1,6 @@
+__pycache__
+.vscode
+Database_*
+Processed_*
+Results_*
+*.zip
