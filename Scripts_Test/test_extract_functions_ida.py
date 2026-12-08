@@ -8,11 +8,11 @@ IDA Pro Python script - Extract all functions with:
   - Basic block info (CFG nodes)
 
 Usage:
-  Mở IDA Pro → File → Script file → chọn script này
-  Hoặc: Alt+F7 → chọn file
-  Hoặc chạy trong IDA console: exec(open('extract_functions_ida.py').read())
+  Open IDA Pro → File → Script file → pick this script
+  Or: Alt+F7 → pick the file
+  Or run in the IDA console: exec(open('extract_functions_ida.py').read())
 
-Output: <binary_name>_functions.json  (cùng thư mục với binary)
+Output: <binary_name>_functions.json  (same directory as the binary)
 """
 
 import idc
@@ -27,21 +27,21 @@ import os
 import time
 
 # ─────────────────────────────────────────────
-# CẤU HÌNH
+# CONFIGURATION
 # ─────────────────────────────────────────────
-OUTPUT_JSON   = True          # Lưu ra JSON
-OUTPUT_TXT    = True          # Lưu ra TXT (dễ đọc)
-SKIP_THUNKS   = True          # Bỏ qua hàm thunk ngắn (wrapper)
-MAX_FUNCTIONS = 0             # 0 = lấy tất cả; đặt số để giới hạn (debug)
-INCLUDE_CFG   = True          # Ghi thêm thông tin basic block
+OUTPUT_JSON   = True          # Save as JSON
+OUTPUT_TXT    = True          # Save as TXT (human-readable)
+SKIP_THUNKS   = True          # Skip short thunk functions (wrappers)
+MAX_FUNCTIONS = 0             # 0 = take all; set a number to limit (debug)
+INCLUDE_CFG   = True          # Also record basic-block information
 
 
 # ─────────────────────────────────────────────
-# HELPER: lấy ASM của một function
+# HELPER: get the ASM of a function
 # ─────────────────────────────────────────────
 def get_asm(func_ea):
     """
-    Trả về list các instruction dạng dict:
+    Returns the instructions as a list of dicts:
       { addr, mnemonic, operands, full_disasm, bytes }
     """
     instructions = []
@@ -78,24 +78,24 @@ def get_asm(func_ea):
 
 
 # ─────────────────────────────────────────────
-# HELPER: lấy pseudo-code (Hex-Rays)
+# HELPER: get the pseudo-code (Hex-Rays)
 # ─────────────────────────────────────────────
 def get_pseudocode(func_ea):
     """
-    Trả về pseudo-code string.
-    Yêu cầu Hex-Rays decompiler plugin (IDA Pro).
+    Returns the pseudo-code string.
+    Requires the Hex-Rays decompiler plugin (IDA Pro).
     """
     if not ida_hexrays.init_hexrays_plugin():
-        return "[!] Hex-Rays decompiler không khả dụng"
+        return "[!] Hex-Rays decompiler unavailable"
 
     try:
         cfunc = ida_hexrays.decompile(func_ea)
         if cfunc is None:
-            return "[!] Không decompile được"
+            return "[!] Decompilation failed"
         sv = cfunc.get_pseudocode()
         lines = []
         for sline in sv:
-            # Loại bỏ color tags của IDA
+            # Strip IDA's color tags
             line = ida_lines.tag_remove(sline.line)
             lines.append(line)
         return "\n".join(lines)
@@ -106,11 +106,11 @@ def get_pseudocode(func_ea):
 
 
 # ─────────────────────────────────────────────
-# HELPER: lấy thông tin CFG (basic blocks)
+# HELPER: get CFG information (basic blocks)
 # ─────────────────────────────────────────────
 def get_cfg_info(func_ea):
     """
-    Trả về list basic blocks với địa chỉ start/end và predecessors/successors.
+    Returns the list of basic blocks with start/end addresses and predecessors/successors.
     """
     blocks = []
     try:
@@ -131,19 +131,19 @@ def get_cfg_info(func_ea):
 
 
 # ─────────────────────────────────────────────
-# HELPER: lấy cross-references đến function
+# HELPER: get cross-references to a function
 # ─────────────────────────────────────────────
 def get_xrefs_to(func_ea):
     return [f"0x{xref.frm:X}" for xref in idautils.XrefsTo(func_ea, 0)]
 
 
 # ─────────────────────────────────────────────
-# HÀM CHÍNH
+# MAIN FUNCTION
 # ─────────────────────────────────────────────
 def extract_all_functions():
-    import ida_lines  # import ở đây để tránh lỗi nếu chạy ngoài IDA
+    import ida_lines  # imported here to avoid errors when run outside IDA
 
-    # Đảm bảo IDA đã phân tích xong
+    # Make sure IDA has finished its analysis
     idaapi.auto_wait()
 
     binary_path = idc.get_input_file_path()
@@ -159,8 +159,8 @@ def extract_all_functions():
         all_funcs = all_funcs[:MAX_FUNCTIONS]
 
     print(f"[*] Binary  : {binary_path}")
-    print(f"[*] Tổng số function phát hiện: {total}")
-    print(f"[*] Bắt đầu extract...\n")
+    print(f"[*] Total functions found: {total}")
+    print(f"[*] Starting extraction...\n")
 
     start_time = time.time()
 
@@ -170,7 +170,7 @@ def extract_all_functions():
         func_size  = func_obj.size() if func_obj else 0
         func_flags = func_obj.flags if func_obj else 0
 
-        # Bỏ qua thunk nếu cấu hình bật
+        # Skip thunks if the option is on
         is_thunk = bool(func_flags & ida_funcs.FUNC_THUNK)
         if SKIP_THUNKS and is_thunk:
             continue
@@ -198,14 +198,14 @@ def extract_all_functions():
             results.append(entry)
 
         except Exception as e:
-            err_msg = f"[!] Lỗi tại 0x{func_ea:X} ({func_name}): {e}"
+            err_msg = f"[!] Error at 0x{func_ea:X} ({func_name}): {e}"
             print(err_msg)
             errors.append(err_msg)
 
     elapsed = time.time() - start_time
-    print(f"\n[✓] Hoàn thành: {len(results)} functions trong {elapsed:.1f}s")
+    print(f"\n[✓] Done: {len(results)} functions in {elapsed:.1f}s")
 
-    # ── Lưu JSON ──────────────────────────────
+    # ── Save JSON ─────────────────────────────
     if OUTPUT_JSON:
         json_path = os.path.join(out_dir, f"{binary_name}_functions.json")
         payload = {
@@ -219,7 +219,7 @@ def extract_all_functions():
             json.dump(payload, f, indent=2, ensure_ascii=False)
         print(f"[✓] JSON saved: {json_path}")
 
-    # ── Lưu TXT ───────────────────────────────
+    # ── Save TXT ──────────────────────────────
     if OUTPUT_TXT:
         txt_path = os.path.join(out_dir, f"{binary_name}_functions.txt")
         with open(txt_path, "w", encoding="utf-8") as f:
@@ -266,10 +266,10 @@ def extract_all_functions():
 
 
 # ─────────────────────────────────────────────
-# CHẠY
+# RUN
 # ─────────────────────────────────────────────
 if __name__ == "__main__" or True:
-    # "or True" để script chạy khi được exec() trong IDA console
+    # "or True" so the script runs when exec()'d in the IDA console
     import ida_lines
     results = extract_all_functions()
     print(f"\n[*] Done. {len(results)} functions extracted.")

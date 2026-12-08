@@ -2,7 +2,7 @@
 """
 General PE Information Extractor
 Reads extracted PE files and extracts static analysis features.
-Includes enhanced packer detection with confidence scoring.
+Packer detection comes from diec.
 """
 
 import os
@@ -38,21 +38,11 @@ try:
 except Exception:
     HAS_LIEF = False
 
-# try:
-#     # Check if flare-floss is available
-#     result = subprocess.run(['floss', '--version'], capture_output=True, timeout=5)
-#     HAS_FLOSS = result.returncode == 0
-#     if HAS_FLOSS:
-#         print("[INFO] flare-floss detected and available")
-# except Exception:
-#     HAS_FLOSS = False
-#     print("[WARN] flare-floss not found. Install with: pip install flare-floss")
-
-# ── Constants ──────────────────────────────────────────────────────────────────
+# --- Constants ---
 PE_MAGIC = [b'MZ', b'ZM']
 
 
-# ── Helpers ────────────────────────────────────────────────────────────────────
+# --- Helpers ---
 
 def compute_hashes(filepath: Path) -> dict:
     """Compute MD5, SHA1, SHA256 hashes of file."""
@@ -417,7 +407,7 @@ def extract_strings_with_floss(filepath: Path, floss_timeout: int) -> Tuple[List
                 pass
 
 
-# ── Main extraction ────────────────────────────────────────────────────────────
+# --- Main extraction ---
 
 def extract_general_info(filepath: Path, floss_timeout: int) -> dict:
     """Extract general (static) info from a PE file."""
@@ -477,12 +467,10 @@ def extract_general_info(filepath: Path, floss_timeout: int) -> dict:
         info['is_packed'] = die_info['is_packed']
     if die_info.get('packer_name'):
         info['packer_name'] = die_info['packer_name']
-        # set packed True when a packer name is present
         info['is_packed'] = True
 
     pe = None
 
-    # Try PE parsing
     try:
         pe = pefile.PE(data=raw_data, fast_load=True)
     except (pefile.PEFormatError, OSError, ValueError, struct.error) as e:
@@ -553,8 +541,6 @@ def extract_general_info(filepath: Path, floss_timeout: int) -> dict:
     except Exception as e:
         info['errors'].append(f'sections: {str(e)[:100]}')
 
-    # Packer detection is provided by diec only.
-
     # Extract imports / exports / strings via LIEF
     try:
         import_dlls, import_apis, export_functions, lief_strings = \
@@ -566,45 +552,11 @@ def extract_general_info(filepath: Path, floss_timeout: int) -> dict:
         info['errors'].append(f'imports_exports_lief: {str(e)[:100]}')
         lief_strings = []
 
-    # # Strings: prefer FLOSS (deobfuscated), fall back to LIEF section scan
-    # try:
-    #     floss_strings, extraction_method = extract_strings_with_floss(filepath, floss_timeout=floss_timeout)
-    #     if floss_strings:
-    #         info['strings'] = floss_strings
-    #         info['strings_method'] = extraction_method
-    #     else:
-    #         # floss unavailable / failed / returned nothing → use LIEF scan
-    #         if extraction_method not in ('no_floss', 'flare-floss'):
-    #             info['warnings'].append(f'floss_fallback: {extraction_method}')
-    #         info['strings'] = lief_strings
-    #         info['strings_method'] = 'lief_section_scan'
-    # except Exception as e:
-    #     info['errors'].append(f'strings_extraction: {str(e)[:100]}')
-    #     info['strings'] = lief_strings
-    #     info['strings_method'] = 'lief_section_scan_fallback'
 
-    # # Update final count
-    # info['strings_count'] = len(info['strings'])
-
-    # Strings: dùng LIEF trước (nhanh hơn), fallback về FLOSS nếu LIEF trả về rỗng hoặc lỗi
+    # Strings come from the LIEF section scan; FLOSS is currently not called
     if lief_strings:
         info['strings'] = lief_strings
         info['strings_method'] = 'lief_section_scan'
-    # else:
-        # try:
-        #     floss_strings, extraction_method = extract_strings_with_floss(filepath, floss_timeout=floss_timeout)
-        #     if floss_strings:
-        #         info['strings'] = floss_strings
-        #         info['strings_method'] = extraction_method
-        #     else:
-        #         if extraction_method not in ('no_floss', 'flare-floss'):
-        #             info['warnings'].append(f'floss_fallback: {extraction_method}')
-        #         info['strings'] = []
-        #         info['strings_method'] = extraction_method
-        # except Exception as e:
-        #     info['errors'].append(f'strings_extraction_floss: {str(e)[:100]}')
-        #     info['strings'] = []
-        #     info['strings_method'] = 'floss_error'
     info['strings_count'] = len(info['strings'])
 
     try:
@@ -618,7 +570,7 @@ def extract_general_info(filepath: Path, floss_timeout: int) -> dict:
 def process_flat_folder(input_dir: Path, output_dir: Path, floss_timeout: int):
     """
     Process a flat folder where PE files sit directly inside input_dir.
-    Structure: input_dir/file.exe  →  output_dir/file.general.json
+    Structure: input_dir/file.exe  ->  output_dir/file.general.json
 
     Use this for the 'benign' folder (no family subfolders).
     """
@@ -715,7 +667,6 @@ def process_extracted_folder(extracted_dir: Path, output_dir: Path, floss_timeou
     print(f"{'='*60}\n")
     
     # Find all PE files organized by archive folders
-    # no packer confidence tracking
     
     for archive_folder in sorted(extracted_dir.iterdir()):
             if not archive_folder.is_dir():
@@ -743,7 +694,6 @@ def process_extracted_folder(extracted_dir: Path, output_dir: Path, floss_timeou
                         stats['packed_count'] += 1
                         pname = info.get('packer_name') or 'Unknown'
                         stats['packer_distribution'][pname] = stats['packer_distribution'].get(pname, 0) + 1
-                        # packer confidence removed
                     if info.get('errors'):
                         stats['errors'][pe_file.name] = info['errors']
                     if info.get('warnings'):
@@ -753,24 +703,18 @@ def process_extracted_folder(extracted_dir: Path, output_dir: Path, floss_timeou
                     stats['errors'][pe_file.name] = [str(e)]
                     traceback.print_exc()
     
-    # Calculate average confidence
-    # avg_packer_confidence removed
-    
     stats['end_time'] = datetime.now(timezone.utc).isoformat()
     
-    # Save summary
     summary_path = output_dir / 'SUMMARY.json'
     with open(summary_path, 'w', encoding='utf-8') as f:
         json.dump(stats, f, indent=2, ensure_ascii=False)
     
-    # Print summary
     print(f"\n{'='*60}")
     print(f"  SUMMARY")
     print(f"{'='*60}")
     print(f"  Total PE files     : {stats['total_pe_files']}")
     print(f"  Processed OK       : {stats['processed_ok']}")
     print(f"  Packed             : {stats['packed_count']}")
-    # avg packer confidence removed
     if stats['packer_distribution']:
         print(f"\n  Packer distribution:")
         for pname, cnt in sorted(stats['packer_distribution'].items(), key=lambda x: -x[1]):
@@ -826,5 +770,3 @@ def main():
 
 if __name__ == '__main__':
     main()
-
-# python39 .\2.extract_general_pe_info.py --flat TestLLM_10files\benign -o .\TestLLM_10files\benign_pe_general_info

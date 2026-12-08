@@ -1,0 +1,28 @@
+========================================================================================================================================================
+  FEW-SHOT EXPERIMENT COMPARISON TABLE
+========================================================================================================================================================
+         Model         Shot%    FeatureSet        N_test           Acc          Prec        Recall            F1          Spec          Conf        Lat(s)       ErrRate     TokIn_tot    TokOut_tot    TokEst_tot     TokIn_avg
+  --------------------------------------------------------------------------------------------------------------------------------------------------------
+  gpt-5.5                   1%  full               296      90.2%      89.4%      91.2%      90.3%      89.2%      92.9%       17.9       0.0%   11910886     100421    6087233    40239.5
+  gpt-5.5                   1%  no_hash            296      88.4%      89.0%      87.8%      88.4%      88.9%      89.7%       18.4       1.4%    9602451     123368    5985632    32885.1
+  gpt-5.5                   1%  no_hash_imports     296      74.1%     100.0%      74.1%      85.1%       0.0%      79.6%       23.6      63.5%    3635904      84625    2042138    33665.8
+  gpt-5.5                   1%  no_hash_cfgs       296      91.3%       0.0%       0.0%       0.0%      91.3%      96.1%       21.5      92.2%     884605       6085     551176    38461.1
+  --------------------------------------------------------------------------------------------------------------------------------------------------------
+
+  Column legend:
+  Shot%       = % dataset used as few-shot examples (0% = zero-shot)
+  FeatureSet  = feature subset fed to LLM (full/no_reversed/no_hash/no_imports/...)
+  N_test      = số samples trong test set
+  Acc         = Accuracy       = (TP+TN)/(TP+TN+FP+FN)
+  Prec        = Precision      = TP/(TP+FP)
+  Recall      = Recall/TPR     = TP/(TP+FN) — malware detection rate
+  F1          = F1 Score       = 2*Prec*Recall/(Prec+Recall)
+  Spec        = Specificity    = TN/(TN+FP) — benign detection rate
+  Conf        = Avg confidence score
+  Lat(s)      = Avg API latency (seconds)
+  ErrRate     = API error rate
+  TokIn_tot   = Total prompt tokens (từ API)
+  TokOut_tot  = Total completion tokens (từ API)
+  TokEst_tot  = Total estimated prompt tokens (ước tính ~4 chars/token)
+  TokIn_avg   = Avg prompt tokens per sample (từ API)
+========================================================================================================================================================

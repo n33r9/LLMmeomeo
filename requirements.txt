@@ -1,0 +1,8 @@
+idc==0.6.0
+lief==1.0.0
+numpy==2.5.5
+pefile==2024.8.26
+python_magic==0.4.27
+scikit_learn==1.10.0
+scipy==1.18.1
+xgboost==3.4.1

@@ -1,56 +1,53 @@
 """
 Reversed Info Extractor via IDA Pro Python API
-===============================================
-Output structure (mirror cấu trúc thư mục input):
+Output structure (mirrors the input directory structure):
   output_dir/
     <family_or_subfolder>/
-      <sha256>_reversed.json     ← mirror theo relative path của input
-    _pipeline_summary.json       ← ghi SAU KHI toàn bộ pipeline kết thúc
+      <sha256>_reversed.json     <- mirrors the input's relative path
+    _pipeline_summary.json       <- written once the whole pipeline has finished
 
-Ví dụ:
+Example:
   input:  extracted_archives/.apk/Hydra_007b5f.exe
   output: pe_reversed_info/.apk/007b5f..._reversed.json
 
   input:  extracted_archives/AgentTesla/sample.exe
   output: pe_reversed_info/AgentTesla/<sha256>_reversed.json
 
-Mỗi JSON chứa:
-  - file_call_graph: inter-procedural call graph toàn file
+Each JSON contains:
+  - file_call_graph: inter-procedural call graph of the whole file
       nodes: [{id, func_ea, func_name, is_entrypoint, depth, caller_count, callee_count}]
-      edges: [{src, dst, call_ea, call_order}]  — có thứ tự gọi trong caller
-      entrypoints: [func_ea, ...]   — WinMain/main/DllEntryPoint/TLS/...
+      edges: [{src, dst, call_ea, call_order}], with the call order inside the caller
+      entrypoints: [func_ea, ...], WinMain/main/DllEntryPoint/TLS/...
   - functions: [{func_ea, func_name, func_size, cfg}]
-      cfg: Basic Block graph của từng function
+      cfg: basic-block graph of each function
            nodes: [{id, start_ea, end_ea, calls: [{callee_ea, callee_name}]}]
            edges: [{src, dst}]
 
-ASM và pseudocode: BẬT mặc định cho user-defined functions, TẮT cho built-in/imported.
-Dùng --no-asm / --no-pcode để tắt hoàn toàn.
+ASM and pseudocode: on by default for user-defined functions, off for built-in/imported ones.
+Use --no-asm / --no-pcode to turn them off entirely.
 
-CÁCH CHẠY:
-  # Xuất IDAPython script
-  python39 reversed_info_extractor_ida.py gen-script --out ida_extractor.py
+Usage:
+  # Dump the IDAPython script
+  python39 3.extract_reversed_pe_info.py gen-script --out ida_extractor.py
 
   # Batch run
-  python39 reversed_info_extractor_ida.py batch --ida "C:\Program Files\IDA Professional 9.2\idat.exe" --input extracted_archives --output pe_reversed_info
+  python39 3.extract_reversed_pe_info.py batch --ida "C:\Program Files\IDA Professional 9.2\idat.exe" --input extracted_archives --output pe_reversed_info
 
-  # Rebuild summary từ JSONs có sẵn
-  python39 reversed_info_extractor_ida.py summary --dir pe_reversed_info
+  # Rebuild the summary from existing JSONs
+  python39 3.extract_reversed_pe_info.py summary --dir pe_reversed_info
 """
 
-# ════════════════════════════════════════════════════
-# PHẦN A — IDAPython script (chạy BÊN TRONG IDA Pro)
-# ════════════════════════════════════════════════════
+# --- Part A: IDAPython script (runs inside IDA Pro) ---
 
 IDAPYTHON_SCRIPT = r'''
 """
-IDA Pro extraction script — chạy sau khi autoanalysis hoàn thành.
-Ghi <sha256>_reversed.json vào IDA_OUTPUT_SUBDIR (đã tính sẵn bởi batch runner).
+IDA Pro extraction script, runs after autoanalysis has finished.
+Writes <sha256>_reversed.json into IDA_OUTPUT_SUBDIR (precomputed by the batch runner).
 
-Tập trung vào:
-  - file_call_graph phong phú: entrypoint, depth BFS, thứ tự call, caller/callee count
-  - CFG từng function: basic blocks + các lời gọi hàm bên trong mỗi block
-  - ASM / Pseudocode: tắt mặc định, bật bằng env IDA_ASM=1 / IDA_PCODE=1
+Focuses on:
+  - a rich file_call_graph: entrypoints, BFS depth, call order, caller/callee counts
+  - per-function CFG: basic blocks + the function calls inside each block
+  - ASM / Pseudocode: on by default for user functions, disabled with env IDA_ASM=0 / IDA_PCODE=0
 """
 
 import idc
@@ -66,19 +63,19 @@ from pathlib import Path
 from datetime import datetime, timezone
 from collections import deque
 
-# ── Config từ environment (set bởi batch runner) ────────────────────────────
+# --- Config from the environment (set by the batch runner) ---
 OUTPUT_SUBDIR = os.environ.get("IDA_OUTPUT_SUBDIR", ".")
 MAX_FUNCS     = int(os.environ.get("IDA_MAX_FUNCS", "0"))   # 0 = all
-# ASM/Pseudocode: chỉ áp dụng cho user-defined functions (không phải built-in)
-INCLUDE_ASM   = os.environ.get("IDA_ASM",   "1") == "1"    # bật mặc định cho user funcs
-INCLUDE_PCODE = os.environ.get("IDA_PCODE", "1") == "1"    # bật mặc định cho user funcs
+# ASM/Pseudocode: applies only to user-defined functions (not built-ins)
+INCLUDE_ASM   = os.environ.get("IDA_ASM",   "1") == "1"    # on by default for user funcs
+INCLUDE_PCODE = os.environ.get("IDA_PCODE", "1") == "1"    # on by default for user funcs
 INCLUDE_CFG   = os.environ.get("IDA_CFG",   "1") == "1"
 SKIP_THUNKS   = os.environ.get("IDA_SKIP_THUNKS", "1") == "1"
-# Built-in/imported functions: GIỮ trong danh sách (để call graph đầy đủ)
-# nhưng KHÔNG trích ASM/pseudocode — chỉ ghi tên + địa chỉ + is_builtin=True
+# Built-in/imported functions: kept in the list (so the call graph is complete)
+# but with no ASM/pseudocode, only name + address + is_builtin=True
 
 
-# ─── Helpers ─────────────────────────────────────────────────────────────────
+# --- Helpers ---
 
 def sha256_of_file(path):
     h = hashlib.sha256()
@@ -90,13 +87,13 @@ def sha256_of_file(path):
 
 def is_builtin_func(func_ea):
     """
-    Trả về True nếu đây là library/imported/compiler-generated function.
-    Những hàm này vẫn được GHI vào JSON (để call graph đầy đủ)
-    nhưng KHÔNG trích ASM/pseudocode.
-    Tiêu chí:
-      - Hàm nằm trong import segment (extern / .idata / SEG_XTRN)
-      - Tên bắt đầu bằng __ (compiler intrinsic: __alloca, __security_check, ...)
-      - Tên bắt đầu bằng j_ (thunk jump wrapper)
+    Returns True for a library/imported/compiler-generated function.
+    These functions are still WRITTEN to the JSON (so the call graph is complete)
+    but get no ASM/pseudocode.
+    Criteria:
+      - The function lies in an import segment (extern / .idata / SEG_XTRN)
+      - The name starts with __ (compiler intrinsic: __alloca, __security_check, ...)
+      - The name starts with j_ (thunk jump wrapper)
     """
     name = idc.get_func_name(func_ea) or ""
 
@@ -108,7 +105,7 @@ def is_builtin_func(func_ea):
     if name.startswith("__"):
         return True
 
-    # Kiểm tra segment type: extern / import
+    # Check the segment type: extern / import
     seg = idaapi.getseg(func_ea)
     if seg:
         seg_name = idc.get_segm_name(func_ea) or ""
@@ -124,11 +121,11 @@ def is_builtin_func(func_ea):
 
 def get_entrypoints(all_func_eas_set):
     """
-    Tìm các entrypoint thực sự của file:
-      1. Entry point chính (AddressOfEntryPoint của PE)
+    Find the file's real entrypoints:
+      1. Main entry point (the PE's AddressOfEntryPoint)
       2. WinMain / wWinMain / main / wmain / DllMain / DllEntryPoint
       3. TLS callbacks (ida_nalt.get_tls_callback)
-    Trả về set(func_ea).
+    Returns set(func_ea).
     """
     eps = set()
 
@@ -142,7 +139,7 @@ def get_entrypoints(all_func_eas_set):
             if func and func.start_ea in all_func_eas_set:
                 eps.add(func.start_ea)
 
-    # 2. Tên đặc biệt
+    # 2. Special names
     KNOWN_ENTRY_NAMES = {
         "WinMain", "wWinMain", "main", "wmain",
         "DllMain", "DllEntryPoint", "_DllMainCRTStartup",
@@ -174,9 +171,9 @@ def get_entrypoints(all_func_eas_set):
 
 def bfs_depth(entrypoints, adj):
     """
-    BFS từ tất cả entrypoints để tính depth (khoảng cách ngắn nhất từ ep).
+    BFS from all entrypoints to compute depth (shortest distance from an ep).
     adj: dict {func_ea: [callee_func_ea, ...]}
-    Trả về dict {func_ea: depth}. Hàm không reachable từ ep → depth = -1.
+    Returns dict {func_ea: depth}. Functions unreachable from an ep -> depth = -1.
     """
     depth = {}
     queue = deque()
@@ -193,7 +190,7 @@ def bfs_depth(entrypoints, adj):
     return depth
 
 
-# ─── ASM (optional) ──────────────────────────────────────────────────────────
+# --- ASM (optional) ---
 
 def get_asm(func):
     lines = []
@@ -215,7 +212,7 @@ def get_asm(func):
     return lines
 
 
-# ─── Pseudocode (optional) ───────────────────────────────────────────────────
+# --- Pseudocode (optional) ---
 
 def get_pseudocode(func_ea):
     try:
@@ -226,13 +223,13 @@ def get_pseudocode(func_ea):
         return f"// error: {e}"
 
 
-# ─── CFG per-function ─────────────────────────────────────────────────────────
+# --- CFG per-function ---
 
 def get_cfg(func, ea_to_name):
     """
-    Basic Block CFG của 1 function (intra-procedural).
-    Mỗi node có thêm danh sách 'calls': [{callee_ea, callee_name}]
-    để biết block đó gọi hàm nào ra ngoài.
+    Basic-block CFG of 1 function (intra-procedural).
+    Each node also carries a 'calls' list: [{callee_ea, callee_name}]
+    showing which outside functions the block calls.
     """
     nodes = []
     edges = []
@@ -245,7 +242,7 @@ def get_cfg(func, ea_to_name):
             bid = len(nodes)
             block_map[block.start_ea] = bid
 
-            # Thu thập lời gọi hàm bên ngoài từ block này
+            # Collect calls to outside functions from this block
             calls_out = []
             for h in idautils.Heads(block.start_ea, block.end_ea):
                 try:
@@ -257,7 +254,7 @@ def get_cfg(func, ea_to_name):
                             continue
                         callee_start = callee_func.start_ea
                         if callee_start == func.start_ea:
-                            continue   # self-call, bỏ qua
+                            continue   # self-call, skip
                         callee_name = ea_to_name.get(callee_start) or \
                                       idc.get_func_name(callee_start) or \
                                       f"sub_{callee_start:X}"
@@ -271,7 +268,7 @@ def get_cfg(func, ea_to_name):
                 "id":       bid,
                 "start_ea": hex(block.start_ea),
                 "end_ea":   hex(block.end_ea),
-                "calls":    calls_out,     # lời gọi từ block này sang hàm khác
+                "calls":    calls_out,     # calls from this block to other functions
             })
 
         for block in fc:
@@ -287,29 +284,29 @@ def get_cfg(func, ea_to_name):
     return {"nodes": nodes, "edges": edges}
 
 
-# ─── File-level Call Graph ────────────────────────────────────────────────────
+# --- File-level Call Graph ---
 
 def get_file_call_graph(valid_func_eas, entrypoints):
     """
-    Call graph toàn file (inter-procedural) với thông tin phong phú:
+    Whole-file call graph (inter-procedural) with rich information:
 
     nodes: [
       {
         id, func_ea, func_name,
-        is_entrypoint,   ← True nếu là WinMain/main/DllMain/EP/TLS
-        depth,           ← BFS depth từ entrypoint (-1 nếu unreachable)
-        caller_count,    ← số hàm gọi vào nó
-        callee_count,    ← số hàm nó gọi ra
+        is_entrypoint,   <- True for WinMain/main/DllMain/EP/TLS
+        depth,           <- BFS depth from the entrypoints (-1 if unreachable)
+        caller_count,    <- number of functions calling it
+        callee_count,    <- number of functions it calls
       }
     ]
     edges: [
       {
-        src, dst,        ← index trong nodes
-        call_ea,         ← địa chỉ instruction CALL
-        call_order,      ← thứ tự call trong hàm caller (0-based)
+        src, dst,        <- index into nodes
+        call_ea,         <- address of the CALL instruction
+        call_order,      <- call order inside the caller (0-based)
       }
     ]
-    entrypoint_ids: [node_id, ...]   ← để LLM dễ tìm điểm bắt đầu
+    entrypoint_ids: [node_id, ...]   <- so the LLM can find the starting points easily
     """
     ea_to_id   = {}
     ea_to_name = {}
@@ -327,13 +324,13 @@ def get_file_call_graph(valid_func_eas, entrypoints):
             "is_entrypoint": func_ea in entrypoints,
         })
 
-    # ── Thu thập edges có call_order ──────────────────────────────────────
+    # Collect edges with call_order
     edges       = []
     seen_edges  = set()
     # caller_count / callee_count
     callee_cnt  = {nid: 0 for nid in range(len(nodes_raw))}
     caller_cnt  = {nid: 0 for nid in range(len(nodes_raw))}
-    # Adjacency cho BFS
+    # Adjacency for BFS
     adj         = {func_ea: [] for func_ea in valid_func_eas}
 
     for func_ea in valid_func_eas:
@@ -344,7 +341,7 @@ def get_file_call_graph(valid_func_eas, entrypoints):
         if not func:
             continue
 
-        # Duyệt instruction theo thứ tự address → xác định call_order
+        # Walk instructions in address order -> determines call_order
         call_order_counter = 0
         for head in sorted(idautils.Heads(func.start_ea, func.end_ea)):
             try:
@@ -358,8 +355,8 @@ def get_file_call_graph(valid_func_eas, entrypoints):
                     dst_id = ea_to_id.get(callee_start)
                     if dst_id is None:
                         continue
-                    # Đếm call_order (mỗi cạnh unique src→dst chỉ ghi 1 lần,
-                    # nhưng call_order theo lần gọi đầu tiên)
+                    # Count call_order (each unique src->dst edge is recorded only once,
+                    # with the call_order of its first call)
                     key = (src_id, dst_id)
                     if key not in seen_edges:
                         seen_edges.add(key)
@@ -377,10 +374,10 @@ def get_file_call_graph(valid_func_eas, entrypoints):
             except Exception:
                 pass
 
-    # ── BFS để tính depth từ entrypoints ──────────────────────────────────
+    # BFS to compute depth from the entrypoints
     depth_map = bfs_depth(entrypoints, adj)
 
-    # ── Gán caller/callee count + depth vào nodes ─────────────────────────
+    # Attach caller/callee counts + depth to the nodes
     nodes_out = []
     ep_ids    = []
     for nr in nodes_raw:
@@ -407,7 +404,7 @@ def get_file_call_graph(valid_func_eas, entrypoints):
     }, ea_to_name
 
 
-# ─── Main extraction ──────────────────────────────────────────────────────────
+# --- Main extraction ---
 
 def extract_all():
 
@@ -415,7 +412,7 @@ def extract_all():
     idaapi.auto_wait()
     print("[IDA] Autoanalysis done")
 
-    # Khởi Hex-Rays (cần cho user-defined funcs dù INCLUDE_PCODE có thể tắt)
+    # Initialise Hex-Rays (needed for user-defined funcs even though INCLUDE_PCODE may be off)
     hexrays_ok = False
     try:
         import ida_hexrays
@@ -450,9 +447,9 @@ def extract_all():
     print(f"[IDA] INCLUDE_PCODE : {INCLUDE_PCODE}  (user-defined funcs only)")
     print(f"[IDA] INCLUDE_CFG   : {INCLUDE_CFG}")
 
-    # ── Lọc thunks, phân loại built-in vs user-defined ───────────────────
-    valid_func_eas = []     # tất cả hàm hợp lệ (kể cả built-in)
-    builtin_set    = set()  # subset là built-in
+    # Filter thunks, classify built-in vs user-defined
+    valid_func_eas = []     # all valid functions (including built-ins)
+    builtin_set    = set()  # the built-in subset
     n_thunk        = 0
 
     for func_ea in all_funcs:
@@ -470,13 +467,13 @@ def extract_all():
     print(f"[IDA] Valid funcs   : {len(valid_func_eas)}  "
           f"(user={n_user}, built-in={len(builtin_set)}, thunk-skip={n_thunk})")
 
-    # ── Tìm entrypoints ───────────────────────────────────────────────────
+    # Find the entrypoints
     all_func_eas_set = set(valid_func_eas)
     entrypoints      = get_entrypoints(all_func_eas_set)
     print(f"[IDA] Entrypoints   : {len(entrypoints)}  → " +
           ", ".join(idc.get_func_name(e) or hex(e) for e in sorted(entrypoints)))
 
-    # ── Build file-level call graph (inter-procedural) ────────────────────
+    # Build file-level call graph (inter-procedural)
     print("[IDA] Building file-level call graph...")
     if INCLUDE_CFG:
         file_call_graph, ea_to_name = get_file_call_graph(valid_func_eas, entrypoints)
@@ -489,7 +486,7 @@ def extract_all():
             for func_ea in valid_func_eas
         }
 
-    # ── Extract per-function info ─────────────────────────────────────────
+    # Extract per-function info
     functions = []
 
     for i, func_ea in enumerate(valid_func_eas):
@@ -507,8 +504,8 @@ def extract_all():
                 "func_size":     func.size(),
                 "is_entrypoint": func_ea in entrypoints,
                 "is_builtin":    is_builtin,
-                # ASM + pseudocode: chỉ cho user-defined functions
-                # Built-in functions chỉ cần tên/địa chỉ trong call graph
+                # ASM + pseudocode: only for user-defined functions
+                # Built-in functions only need a name/address in the call graph
             }
             if not is_builtin:
                 if INCLUDE_ASM:
@@ -531,7 +528,7 @@ def extract_all():
         "sha256":          sha256,
         "extracted_at":    datetime.now(timezone.utc).isoformat(),
         "total_funcs":     len(functions),
-        # Call graph toàn file — điểm bắt đầu phân tích cho LLM
+        # Whole-file call graph, the LLM's starting point for analysis
         "file_call_graph": file_call_graph,
         "functions":       functions,
     }
@@ -557,9 +554,7 @@ def extract_all():
 extract_all()
 '''
 
-# ════════════════════════════════════════════════════
-# PHẦN B — Batch runner (Python bên ngoài IDA)
-# ════════════════════════════════════════════════════
+# --- Part B: batch runner (Python outside IDA) ---
 
 import os
 import json
@@ -574,12 +569,12 @@ from concurrent.futures import ProcessPoolExecutor, as_completed
 
 _SCRIPT_NAME = "_ida_extractor.py"
 
-# ── Ensure Ctrl+C (SIGINT) hoạt động đúng với multiprocessing ──
+# Make Ctrl+C (SIGINT) work properly with multiprocessing
 signal.signal(signal.SIGINT, signal.default_int_handler)
 
 
 def write_ida_script(dest: str):
-    """Ghi IDAPython script ra disk."""
+    """Write the IDAPython script to disk."""
     with open(dest, "w", encoding="utf-8") as f:
         f.write(IDAPYTHON_SCRIPT)
     print(f"[+] IDAPython script → {dest}")
@@ -595,13 +590,13 @@ def sha256_file(path: str) -> str:
 
 def resolve_output_subdir(binary_path: Path, input_dir: Path, output_dir: Path) -> Path:
     """
-    Mirror relative path của binary vào output_dir.
+    Mirror the binary's relative path into output_dir.
 
-    Ví dụ:
+    Example:
       binary_path : extracted_archives/.apk/Hydra.exe
       input_dir   : extracted_archives
       output_dir  : pe_reversed_info
-      → return    : pe_reversed_info/.apk/
+      -> return    : pe_reversed_info/.apk/
     """
     try:
         rel = binary_path.parent.relative_to(input_dir)
@@ -611,7 +606,7 @@ def resolve_output_subdir(binary_path: Path, input_dir: Path, output_dir: Path) 
 
 
 def kill_process_tree(proc):
-    """Kill toàn bộ process tree của IDA (Windows: taskkill /T /F)."""
+    """Kill IDA's whole process tree (Windows: taskkill /T /F)."""
     if not proc:
         return
     try:
@@ -628,7 +623,7 @@ def kill_process_tree(proc):
 
 
 def run_ida_on_file(args_tuple) -> dict:
-    """Chạy IDA headless trên 1 binary. Trả về status dict."""
+    """Run headless IDA on 1 binary. Returns a status dict."""
 
     ida_bin, binary_path, input_dir, output_dir, ida_script, timeout, env_extra = args_tuple
 
@@ -657,21 +652,21 @@ def run_ida_on_file(args_tuple) -> dict:
     out_subdir.mkdir(parents=True, exist_ok=True)
     idb_path = out_subdir / (binary_path.stem + ".i64")
 
-    ida_dir = ida_bin.parent   # thư mục chứa idat.exe — IDA cần cwd ở đây để tìm DLLs
+    ida_dir = ida_bin.parent   # directory holding idat.exe; IDA needs its cwd here to find its DLLs
 
     env = os.environ.copy()
     env["IDA_OUTPUT_SUBDIR"] = str(out_subdir.resolve())
-    # Đảm bảo IDA tìm được các DLL của nó (quan trọng khi cwd khác thư mục IDA)
+    # Make sure IDA can find its DLLs (matters when the cwd is not the IDA directory)
     env["PATH"] = str(ida_dir) + os.pathsep + env.get("PATH", "")
     env.update(env_extra)
 
     cmd = [
         str(ida_bin),
-        "-A",                          # autonomous: không hiện dialog
-        "-c",                          # tạo DB mới (xóa cũ nếu có)
-        f"-o{idb_path.resolve()}",     # đường dẫn tuyệt đối cho IDB
-        f"-S{Path(ida_script).resolve()}",  # đường dẫn tuyệt đối cho script
-        str(binary_path.resolve()),    # đường dẫn tuyệt đối cho binary
+        "-A",                          # autonomous: no dialogs
+        "-c",                          # create a new DB (deleting any old one)
+        f"-o{idb_path.resolve()}",     # absolute path of the IDB
+        f"-S{Path(ida_script).resolve()}",  # absolute path of the script
+        str(binary_path.resolve()),    # absolute path of the binary
     ]
 
     print(f"[RUN] Binary     : {binary_path.name}")
@@ -697,7 +692,7 @@ def run_ida_on_file(args_tuple) -> dict:
             stderr=subprocess.PIPE,
             text=True,
             env=env,
-            cwd=str(ida_dir),          # IDA phải chạy từ thư mục của nó để tìm DLL/lib
+            cwd=str(ida_dir),          # IDA must run from its own directory to find its DLLs/libs
             creationflags=creationflags,
             preexec_fn=preexec_fn,
         )
@@ -709,7 +704,7 @@ def run_ida_on_file(args_tuple) -> dict:
         print(f"[RUN] IDA exited : ret={proc.returncode}  elapsed={elapsed}s")
         print(f"[RUN] Waiting for JSON flush...")
 
-        # Đợi JSON flush ra disk (tối đa 15s)
+        # Wait for the JSON to flush to disk (up to 15s)
         json_found = False
         for i in range(30):
             if out_json.exists():
@@ -781,14 +776,14 @@ def run_pipeline(ida_bin: str,
                  ida_env: dict = None,
                  flat: bool = False) -> None:
     """
-    Pipeline chính:
+    Main pipeline:
       1. Scan input_dir
          - flat=False (default): recursive, mirror subfolder structure
-           e.g. input_dir/family/sample.exe → output_dir/family/<sha256>_reversed.json
+           e.g. input_dir/family/sample.exe -> output_dir/family/<sha256>_reversed.json
          - flat=True: files sit directly in input_dir (e.g. benign/file.exe)
-           e.g. input_dir/file.exe → output_dir/<sha256>_reversed.json
-      2. Mỗi binary → IDA headless → output JSON
-      3. Sau khi TẤT CẢ xong → _pipeline_summary.json
+           e.g. input_dir/file.exe -> output_dir/<sha256>_reversed.json
+      2. Each binary -> headless IDA -> output JSON
+      3. Once everything is done -> _pipeline_summary.json
     """
     input_dir  = Path(input_dir)
     output_dir = Path(output_dir)
@@ -797,7 +792,7 @@ def run_pipeline(ida_bin: str,
     ida_script = str(output_dir / _SCRIPT_NAME)
     write_ida_script(ida_script)
 
-    # Extension của IDA artifact + file script — loại khỏi danh sách scan
+    # Extensions of IDA artifacts + the script file, excluded from the scan list
     SKIP_EXTENSIONS = {
         ".i64", ".id0", ".id1", ".id2", ".nam",  # IDA database
         ".json",                                   # output JSON
@@ -821,13 +816,13 @@ def run_pipeline(ida_bin: str,
     print(f"[*] Output dir : {output_dir}")
     print(f"[*] Samples    : {len(all_files)} files across {len(families)} subfolder(s)")
     print(f"[*] Subfolders : {', '.join(families[:8])}{'...' if len(families) > 8 else ''}")
-    print(f"[*] Workers    : {workers}  ⚠ max 1 nếu license đơn")
+    print(f"[*] Workers    : {workers}  ⚠ max 1 with a single license")
     print(f"[*] Timeout    : {timeout}s/file  ({timeout//60}m{timeout%60:02d}s)")
     print(f"[*] Output structure preview:")
     for fam in families[:5]:
         print(f"      {output_dir}/{fam}/<sha256>_reversed.json")
     if len(families) > 5:
-        print(f"      ... và {len(families) - 5} subfolder khác")
+        print(f"      ... and {len(families) - 5} more subfolders")
     print()
 
     env_extra = ida_env or {}
@@ -917,9 +912,7 @@ def write_summary(output_dir: Path, all_results: list, pipeline: str = "reversed
     print(f"[+] JSONs   → {output_dir}/<family>/<sha256>_reversed.json")
 
 
-# ════════════════════════════════════════════════════
-# PHẦN C — CLI
-# ════════════════════════════════════════════════════
+# --- Part C: CLI ---
 
 def main():
     parser = argparse.ArgumentParser(
@@ -928,32 +921,32 @@ def main():
     sub = parser.add_subparsers(dest="cmd")
 
     # batch
-    pb = sub.add_parser("batch", help="Chạy IDA headless, output mirror cấu trúc input")
-    pb.add_argument("--ida",      required=True, help="Đường dẫn idat64.exe")
-    pb.add_argument("--input",    required=True, help="Thư mục malware samples (có subfolders)")
-    pb.add_argument("--output",   default="./reversed_out", help="Thư mục output (sẽ mirror input)")
+    pb = sub.add_parser("batch", help="Run headless IDA; the output mirrors the input structure")
+    pb.add_argument("--ida",      required=True, help="Path to idat64.exe")
+    pb.add_argument("--input",    required=True, help="Malware samples directory (with subfolders)")
+    pb.add_argument("--output",   default="./reversed_out", help="Output directory (will mirror the input)")
     pb.add_argument("--workers",  type=int, default=1,
-                    help="Số IDA processes song song (default 1 — license đơn)")
+                    help="Number of parallel IDA processes (default 1 — single license)")
     pb.add_argument("--timeout",  type=int, default=180,
-                    help="Timeout mỗi file (giây), default=180 (3 phút)")
+                    help="Per-file timeout (seconds), default=180 (3 minutes)")
     pb.add_argument("--ext",      nargs="*", help="Filter extension: .exe .dll ...")
-    # ASM / pseudocode: BẬT mặc định cho user-defined functions, dùng flag để TẮT
+    # ASM / pseudocode: on by default for user-defined functions, turned off with flags
     pb.add_argument("--no-asm",   action="store_true",
-                    help="Tắt trích xuất ASM cho user-defined functions")
+                    help="Disable ASM extraction for user-defined functions")
     pb.add_argument("--no-pcode", action="store_true",
-                    help="Tắt Hex-Rays pseudocode cho user-defined functions")
-    pb.add_argument("--no-cfg",   action="store_true", help="Tắt CFG")
+                    help="Disable Hex-Rays pseudocode for user-defined functions")
+    pb.add_argument("--no-cfg",   action="store_true", help="Disable the CFG")
     pb.add_argument("--flat",     action="store_true",
-                    help="Flat mode: file.exe nằm thẳng trong --input (e.g. benign/file.exe). "
-                         "Mặc định: scan recursive theo subfolders.")
+                    help="Flat mode: file.exe sits directly in --input (e.g. benign/file.exe). "
+                         "Default: recursive scan through subfolders.")
 
     # gen-script
-    pg = sub.add_parser("gen-script", help="Chỉ xuất IDAPython script ra file")
+    pg = sub.add_parser("gen-script", help="Only write the IDAPython script to a file")
     pg.add_argument("--out", default="ida_extractor.py")
 
     # summary
-    ps = sub.add_parser("summary", help="Rebuild _pipeline_summary.json từ JSONs có sẵn")
-    ps.add_argument("--dir", required=True, help="Thư mục output chứa các <sha256>_reversed.json")
+    ps = sub.add_parser("summary", help="Rebuild _pipeline_summary.json from existing JSONs")
+    ps.add_argument("--dir", required=True, help="Output directory holding the <sha256>_reversed.json files")
 
     args = parser.parse_args()
 
@@ -979,8 +972,8 @@ def main():
 
     elif args.cmd == "gen-script":
         write_ida_script(args.out)
-        print("[*] Dùng trong IDA: File → Script file → ida_extractor.py")
-        print("[*] Hoặc headless : idat64 -A -Sida_extractor.py sample.exe")
+        print("[*] In IDA        : File → Script file → ida_extractor.py")
+        print("[*] Or headless   : idat64 -A -Sida_extractor.py sample.exe")
 
     elif args.cmd == "summary":
         out_dir  = Path(args.dir)

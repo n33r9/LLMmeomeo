@@ -1,0 +1,48 @@
+[*] Loaded 11923 general_info files in 109.7s
+[*] Train pool: 11623 (malware=10691, benign=932); test: 300
+
+[Random Forest] best val F1=99.41 params={'max_depth': None, 'max_features': 'sqrt', 'min_samples_leaf': 1}
+  all      N=300 TP=150 FP=3 TN=147 FN=0 Acc=99.00 Prec=98.04 Rec=100.00 F1=99.01 [97.7,100.0] Spec=98.00
+     vs claude|full          b=15 c= 1 p=0.0005
+     vs claude|no_hash       b=11 c= 1 p=0.0063
+     vs gemini|full          b=24 c= 1 p=0.0000
+     vs gemini|no_hash       b=26 c= 2 p=0.0000
+     vs gpt|full             b=34 c= 2 p=0.0000
+     vs gpt|no_hash          b=20 c= 2 p=0.0001
+  pe_only  N=257 TP=124 FP=0 TN=133 FN=0 Acc=100.00 Prec=100.00 Rec=100.00 F1=100.00 [100.0,100.0] Spec=100.00
+     vs claude|full          b= 2 c= 0 p=0.5000
+     vs claude|no_hash       b= 1 c= 0 p=1.0000
+     vs gemini|full          b= 1 c= 0 p=1.0000
+     vs gemini|no_hash       b= 1 c= 0 p=1.0000
+     vs gpt|full             b= 9 c= 0 p=0.0039
+     vs gpt|no_hash          b= 5 c= 0 p=0.0625
+  fit=22.5s  inference=1.086 ms/sample
+
+[XGBoost] best val F1=99.15 params={'learning_rate': 0.05, 'max_depth': 4, 'subsample': 1.0}
+  all      N=300 TP=149 FP=4 TN=146 FN=1 Acc=98.33 Prec=97.39 Rec=99.33 F1=98.35 [96.8,99.7] Spec=97.33
+     vs claude|full          b=15 c= 3 p=0.0075
+     vs claude|no_hash       b=11 c= 3 p=0.0574
+     vs gemini|full          b=24 c= 3 p=0.0000
+     vs gemini|no_hash       b=26 c= 4 p=0.0001
+     vs gpt|full             b=34 c= 4 p=0.0000
+     vs gpt|no_hash          b=20 c= 4 p=0.0015
+  pe_only  N=257 TP=124 FP=2 TN=131 FN=0 Acc=99.22 Prec=98.41 Rec=100.00 F1=99.20 [98.0,100.0] Spec=98.50
+     vs claude|full          b= 2 c= 2 p=1.0000
+     vs claude|no_hash       b= 1 c= 2 p=1.0000
+     vs gemini|full          b= 1 c= 2 p=1.0000
+     vs gemini|no_hash       b= 1 c= 2 p=1.0000
+     vs gpt|full             b= 9 c= 2 p=0.0654
+     vs gpt|no_hash          b= 5 c= 2 p=0.4531
+  fit=16.0s  inference=0.060 ms/sample
+
+[Label efficiency] RF trained on n labelled samples per class (mean ± sd over repeats)
+  n=   5/class  all: F1=66.71±16.11  pe_only: F1=70.42±13.48
+  n=  10/class  all: F1=87.89±3.80  pe_only: F1=88.71±3.94
+  n=  20/class  all: F1=91.39±3.14  pe_only: F1=93.32±3.07
+  n=  50/class  all: F1=94.75±1.25  pe_only: F1=96.60±1.20
+  n= 100/class  all: F1=96.07±0.69  pe_only: F1=97.65±0.64
+  n= 200/class  all: F1=96.85±0.63  pe_only: F1=98.13±0.49
+  n= 500/class  all: F1=98.09±0.55  pe_only: F1=99.11±0.51
+  n= 900/class  all: F1=99.06±0.25  pe_only: F1=99.72±0.19
+
+[*] Wrote Revision_Stats\baseline_ml.json

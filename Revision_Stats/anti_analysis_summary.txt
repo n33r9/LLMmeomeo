@@ -1,0 +1,69 @@
+=== Anti-analysis prevalence on valid PEs (malware=124, benign=133) ===
+  packed       malware  100/124 (81%)   benign     5/133 (4%)
+  anti_debug   malware   33/124 (27%)   benign   26/133 (20%)
+  anti_vm      malware     0/124 (0%)   benign     6/133 (5%)
+  api_hiding   malware     2/124 (2%)   benign     0/133 (0%)
+  hidden_code  malware     9/124 (7%)   benign     6/133 (5%)
+  rwx_section  malware   18/124 (15%)   benign     1/133 (1%)
+  IsDbgPresent malware   17/124 (14%)   benign   37/133 (28%)  (weak, CRT)
+  >= 0 techniques: malware 124, benign 133
+  >= 1 techniques: malware 105, benign 32
+  >= 2 techniques: malware 46, benign 8
+  >= 3 techniques: malware 11, benign 3
+
+=== Error rate by stratum, pooled over 4 configs (valid responses only) ===
+    malware: miss rate (FN / valid);  benign: false-alarm rate (FP / valid)
+  packed       malware gemini with=    2/394 (1%) without=     0/94 (0%) p=1.000 p_holm=1.000
+  packed       malware gpt    with=  37/384 (10%) without=     3/91 (3%) p=0.058 p_holm=1.000
+  packed       benign  claude with=     0/20 (0%) without=    5/504 (1%) p=1.000 p_holm=1.000
+  packed       benign  gpt    with=     0/20 (0%) without=    4/500 (1%) p=1.000 p_holm=1.000
+  anti_debug   malware gemini with=    0/132 (0%) without=    2/356 (1%) p=1.000 p_holm=1.000
+  anti_debug   malware gpt    with=  12/126 (10%) without=   28/349 (8%) p=0.579 p_holm=1.000
+  anti_debug   benign  claude with=    0/103 (0%) without=    5/421 (1%) p=0.588 p_holm=1.000
+  anti_debug   benign  gpt    with=    0/101 (0%) without=    4/419 (1%) p=1.000 p_holm=1.000
+  anti_vm      benign  claude with=     0/24 (0%) without=    5/500 (1%) p=1.000 p_holm=1.000
+  anti_vm      benign  gpt    with=     0/24 (0%) without=    4/496 (1%) p=1.000 p_holm=1.000
+  api_hiding   malware gemini with=      0/8 (0%) without=    2/480 (0%) p=1.000 p_holm=1.000
+  api_hiding   malware gpt    with=      0/8 (0%) without=   40/467 (9%) p=1.000 p_holm=1.000
+  hidden_code  malware gemini with=     0/36 (0%) without=    2/452 (0%) p=1.000 p_holm=1.000
+  hidden_code  malware gpt    with=     3/36 (8%) without=   37/439 (8%) p=1.000 p_holm=1.000
+  hidden_code  benign  claude with=     1/24 (4%) without=    4/500 (1%) p=0.210 p_holm=1.000
+  hidden_code  benign  gpt    with=    4/24 (17%) without=    0/496 (0%) p=0.000 p_holm=0.000
+  rwx_section  malware gemini with=     0/72 (0%) without=    2/416 (0%) p=1.000 p_holm=1.000
+  rwx_section  malware gpt    with=     4/69 (6%) without=   36/406 (9%) p=0.489 p_holm=1.000
+  rwx_section  benign  claude with=      0/4 (0%) without=    5/520 (1%) p=1.000 p_holm=1.000
+  rwx_section  benign  gpt    with=      0/3 (0%) without=    4/517 (1%) p=1.000 p_holm=1.000
+  (rows with zero errors in both strata omitted; Holm over all tested rows; pooled outcomes are not independent across configs → p-values are indicative)
+
+=== Per-sample: misclassified valid PEs that carry anti-analysis traits ===
+  35 misclassified valid PEs; with >=1 technique: 31
+    packed       29
+    anti_debug   11
+    anti_vm      0
+    api_hiding   0
+    hidden_code  4
+    rwx_section  3
+    1a0ec1d0bf7d malware wrong(c/g/p)=0/0/2  techs=packed,hidden_code,rwx_section
+    2cff09d47f65 malware wrong(c/g/p)=0/0/1  techs=packed,anti_debug,rwx_section
+    002d72a4eb8f malware wrong(c/g/p)=0/0/1  techs=packed,anti_debug
+    00f271c5a278 malware wrong(c/g/p)=0/0/1  techs=packed,anti_debug
+    03f79950fb92 malware wrong(c/g/p)=0/0/1  techs=packed,anti_debug
+    0a5bc3bd081e malware wrong(c/g/p)=0/0/1  techs=packed,anti_debug
+    0cf3090bf0a4 malware wrong(c/g/p)=0/0/1  techs=packed,hidden_code
+    0d0534410d8e malware wrong(c/g/p)=0/0/1  techs=packed,anti_debug
+    0d58628cbbaa malware wrong(c/g/p)=0/0/1  techs=packed,anti_debug
+    1dd304879c4d malware wrong(c/g/p)=0/0/1  techs=packed,anti_debug
+    1f9c029427c4 malware wrong(c/g/p)=0/0/1  techs=packed,anti_debug
+    1fcf5560ae6e malware wrong(c/g/p)=0/0/1  techs=packed,rwx_section
+
+=== Does the anti-analysis evidence reach the model (full config)? ===
+  anti_debug samples with evidence=59  evidence token visible in prompt=53
+  anti_vm    samples with evidence=6  evidence token visible in prompt=6
+
+=== Do YES reports on malware with techniques mention anti-analysis/packing? ===
+  claude 104/105 (99%) of malware with >=1 technique (vs 19/19 (100%) without)
+  gemini 105/105 (100%) of malware with >=1 technique (vs 18/19 (95%) without)
+  gpt    105/105 (100%) of malware with >=1 technique (vs 19/19 (100%) without)
+  claude benign with >=1 technique, report mentions anti-analysis: 15/32 (47%)
+  gemini benign with >=1 technique, report mentions anti-analysis: 2/32 (6%)
+  gpt    benign with >=1 technique, report mentions anti-analysis: 17/32 (53%)

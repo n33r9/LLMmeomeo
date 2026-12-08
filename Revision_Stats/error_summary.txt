@@ -1,0 +1,129 @@
+=== 1.2 Error taxonomy (rows = model × config × sample errors/failures) ===
+model    outcome    C1_out_of_scop C3?_truncated_ C3_truncation_ C4_sparse_evid C7_format_fail C8_api_failure         MANUAL
+claude   FP                     50              4              0              1              0              0              0
+claude   FN                      2              0              0              0              0              0              0
+claude   FAIL_API                0              0              0              0              0              9              0
+gemini   FP                     11              0              0              0              0              0              0
+gemini   FN                     89              2              0              0              0              0              0
+gemini   FAIL_PARSE              0              0              0              0              8              0              0
+gpt      FP                     10              0              0              4              0              0              0
+gpt      FN                     82             20              2              0              0              0             18
+gpt      FAIL_API                0              0              0              0              0             15              0
+gpt      FAIL_PARSE              0              0              0              0             22              0              0
+
+--- Distinct misclassified VALID-PE samples (any config) ---
+8a003a2f25c4d464 benign  code=C3?_truncated_review     funcs=40/129 apis= 110 size=47.5KB malice=0.0 fam=         RF=0.006 errs=4 ['claude']
+2c19a5f8e24e277a malware code=C3?_truncated_review     funcs=40/184 apis=  69 size=416.0KB malice=0.944 fam=trojan   RF=0.998 errs=4 ['gemini', 'gpt']
+d45240802269cab2 benign  code=C4_sparse_evidence       funcs=0/0 apis=   0 size=829.7KB malice=0.0 fam=         RF=0.008 errs=3 ['claude', 'gpt']
+2ae54352cb5d306a malware code=C3?_truncated_review     funcs=40/114 apis=  62 size=408.0KB malice=0.914 fam=trojan   RF=0.996 errs=2 ['gpt']
+2b7252cfd35fee0e malware code=C3?_truncated_review     funcs=40/122 apis=  59 size=420.0KB malice=0.923 fam=trojan   RF=0.976 errs=2 ['gpt']
+cf4c6c14eca09ac8 benign  code=C4_sparse_evidence       funcs=0/0 apis=   0 size=1415.3KB malice=0.0 fam=         RF=0.358 errs=2 ['gpt']
+1a0ec1d0bf7d349f malware code=MANUAL                   funcs=10/10 apis=  20 size=167.0KB malice=0.893 fam=trojan   RF=0.978 errs=2 ['gpt']
+1b501edd277775ee malware code=C7_format_failure        funcs=40/188 apis=  78 size=468.0KB malice=0.923 fam=trojan   RF=0.994 errs=2 ['gpt']
+0ef1742bf0ac0c38 malware code=C3?_truncated_review     funcs=40/925 apis=  50 size=460.0KB malice=0.81 fam=generic  RF=1.0 errs=2 ['gpt']
+003ad42cc2b8210c malware code=MANUAL                   funcs=51/51 apis=  36 size=370.0KB malice=0.944 fam=trojan   RF=1.0 errs=2 ['gpt']
+1e2e6b9342cd42be malware code=MANUAL                   funcs=81/81 apis=  45 size=396.0KB malice=0.925 fam=trojan   RF=0.99 errs=2 ['gpt']
+2aa23bc6e8eb6a26 malware code=C3?_truncated_review     funcs=40/187 apis=  95 size=448.0KB malice=0.914 fam=trojan   RF=0.998 errs=1 ['gemini']
+1fcf5560ae6e3b35 malware code=MANUAL                   funcs=52/52 apis=  19 size=166.5KB malice=0.825 fam=trojan   RF=0.988 errs=1 ['gpt']
+2eb34b8ebb239b86 malware code=C3?_truncated_review     funcs=40/123 apis=  59 size=424.0KB malice=0.925 fam=trojan   RF=0.998 errs=1 ['gpt']
+1a19cdfb60fc710f malware code=C3?_truncated_review     funcs=40/113 apis=  60 size=408.0KB malice=0.923 fam=trojan   RF=1.0 errs=1 ['gpt']
+0a5bc3bd081eb5fc malware code=C3?_truncated_review     funcs=40/135 apis=  72 size=432.0KB malice=0.938 fam=trojan   RF=1.0 errs=1 ['gpt']
+0cf3090bf0a4e0de malware code=MANUAL                   funcs=5/5 apis=  19 size=348.0KB malice=0.912 fam=generic  RF=0.97 errs=1 ['gpt']
+0d0534410d8e2bc9 malware code=C7_format_failure        funcs=40/185 apis=  69 size=416.0KB malice=0.933 fam=trojan   RF=0.994 errs=1 ['gpt']
+2e7c584b53d31556 malware code=MANUAL                   funcs=21/21 apis= 584 size=306.0KB malice=0.935 fam=trojan   RF=1.0 errs=1 ['gpt']
+0f5a792372ccf558 malware code=C7_format_failure        funcs=65/65 apis=  41 size=396.0KB malice=0.923 fam=trojan   RF=0.998 errs=1 ['gpt']
+2cff09d47f65d3be malware code=C3?_truncated_review     funcs=40/461 apis=  21 size=425.0KB malice=0.879 fam=generic  RF=0.992 errs=1 ['gpt']
+1da795f3d31bb8a9 malware code=MANUAL                   funcs=25/25 apis= 414 size=363.1KB malice=0.954 fam=trojan   RF=1.0 errs=1 ['gpt']
+0cbcb57fca988f97 malware code=MANUAL                   funcs=65/65 apis=  40 size=396.0KB malice=0.923 fam=trojan   RF=0.998 errs=1 ['gpt']
+00f271c5a278b03d malware code=MANUAL                   funcs=122/122 apis=  64 size=420.0KB malice=0.889 fam=trojan   RF=0.998 errs=1 ['gpt']
+1f9c029427c4568f malware code=MANUAL                   funcs=122/122 apis=  64 size=420.0KB malice=0.953 fam=trojan   RF=1.0 errs=1 ['gpt']
+1d498ff0434b9c38 malware code=MANUAL                   funcs=63/63 apis=  48 size=400.0KB malice=0.954 fam=trojan   RF=0.994 errs=1 ['gpt']
+1dd304879c4da40b malware code=C7_format_failure        funcs=40/122 apis=  65 size=420.0KB malice=0.944 fam=trojan   RF=0.992 errs=1 ['gpt']
+002d72a4eb8f8e2a malware code=C3?_truncated_review     funcs=40/190 apis=  89 size=464.0KB malice=0.914 fam=trojan   RF=0.996 errs=1 ['gpt']
+0d0fb2b76ee1eb84 malware code=C3?_truncated_review     funcs=40/116 apis=  58 size=404.0KB malice=0.931 fam=generic  RF=1.0 errs=1 ['gpt']
+03f79950fb92364b malware code=C3?_truncated_review     funcs=40/127 apis=  69 size=424.0KB malice=0.935 fam=trojan   RF=1.0 errs=1 ['gpt']
+3b0162ba8c462c15 malware code=C3?_truncated_review     funcs=40/115 apis=  75 size=428.0KB malice=0.904 fam=trojan   RF=1.0 errs=1 ['gpt']
+0d58628cbbaa2ab8 malware code=C3?_truncated_review     funcs=40/123 apis=  59 size=424.0KB malice=0.923 fam=trojan   RF=0.998 errs=1 ['gpt']
+3c3931d0ba2379eb malware code=MANUAL                   funcs=13/13 apis= 694 size=144.0KB malice=0.882 fam=trojan   RF=0.996 errs=1 ['gpt']
+1bb5503b9990a43b malware code=C3_truncation_names_only funcs=0/667 apis= 114 size=204.0KB malice=0.872 fam=trojan   RF=1.0 errs=1 ['gpt']
+1be1c48c923911d1 malware code=MANUAL                   funcs=64/64 apis=  46 size=400.0KB malice=0.906 fam=trojan   RF=0.996 errs=1 ['gpt']
+
+=== 1.3 FN rate by stratum (valid-PE malware; unit = sample, 'missed' = FN in ≥1 config) ===
+  gemini: only 2 missed samples — skipped
+  claude: only 0 missed samples — skipped
+  gpt     names_only     missed   3/17  ( 17.6%) vs  28/107 ( 26.2%)  OR=  0.60 p=0.5584 p_holm=1.0000
+  gpt     truncated      missed  19/57  ( 33.3%) vs  12/67  ( 17.9%)  OR=  2.29 p=0.0615 p_holm=0.4308
+  gpt     funcs<=25      missed   5/42  ( 11.9%) vs  26/82  ( 31.7%)  OR=  0.29 p=0.0167 p_holm=0.1772
+  gpt     apis<=10       missed   0/15  (  0.0%) vs  31/109 ( 28.4%)  OR=  0.00 p=0.0214 p_holm=0.1927
+  gpt     max_entropy>7  missed  28/105 ( 26.7%) vs   3/19  ( 15.8%)  OR=  1.94 p=0.3983 p_holm=1.0000
+  gpt     is_dll         missed   2/10  ( 20.0%) vs  29/114 ( 25.4%)  OR=  0.73 p=1.0000 p_holm=1.0000
+  any     names_only     missed   3/17  ( 17.6%) vs  29/107 ( 27.1%)  OR=  0.58 p=0.5558 p_holm=1.0000
+  any     truncated      missed  20/57  ( 35.1%) vs  12/67  ( 17.9%)  OR=  2.48 p=0.0393 p_holm=0.3145
+  any     funcs<=25      missed   5/42  ( 11.9%) vs  27/82  ( 32.9%)  OR=  0.28 p=0.0161 p_holm=0.1772
+  any     apis<=10       missed   0/15  (  0.0%) vs  32/109 ( 29.4%)  OR=  0.00 p=0.0112 p_holm=0.1340
+  any     max_entropy>7  missed  29/105 ( 27.6%) vs   3/19  ( 15.8%)  OR=  2.04 p=0.3959 p_holm=1.0000
+  any     is_dll         missed   2/10  ( 20.0%) vs  30/114 ( 26.3%)  OR=  0.70 p=1.0000 p_holm=1.0000
+
+=== 1.4 Groundedness of indicators cited in YES reports ===
+model    kind input  reports  indic.  grounded      %
+claude   FP   PE           5     142       127   89.4
+claude   FP   nonPE       50     162       137   84.6
+claude   TP   PE         496   12417     11206   90.2
+claude   TP   nonPE      101     327       286   87.5
+gemini   FP   nonPE       11      37        29   78.4
+gemini   TP   PE         486    7210      6496   90.1
+gemini   TP   nonPE       15      37        30   81.1
+gpt      FP   PE           4       7         6   85.7
+gpt      FP   nonPE       10      34        34  100.0
+gpt      TP   PE         435    7833      7175   91.6
+gpt      TP   nonPE       19      48        45   93.8
+
+  Examples of UNGROUNDED indicators (for manual review — may be paraphrases or true hallucinations):
+   claude/FP/PE  8a003a2f25/no_hash: publicKeyToken="6595b64144ccf1df"
+   claude/FP/PE  8a003a2f25/no_hash: CLSID\{%s}\InprocServer32
+   claude/FP/PE  8a003a2f25/no_hash_imports: publicKeyToken="6595b64144ccf1df"
+   claude/FP/PE  8a003a2f25/no_hash_cfgs: \Microsoft\Windows\Start Menu\Programs\*.lnk
+   claude/FP/PE  8a003a2f25/no_hash_cfgs: autoElevate=true
+   claude/FP/nonPE  4363bb5c5c/full: MK_FP(...)
+   claude/FP/nonPE  4363bb5c5c/full: \x01Ole10Native
+   claude/FP/nonPE  a7e61101c5/full: oletools
+   claude/FP/nonPE  2496c9a90f/full: olevba
+   claude/FP/nonPE  2496c9a90f/full: oledump.py
+   claude/FP/nonPE  a6266f82f8/no_hash: olevba
+   claude/FP/nonPE  4363bb5c5c/no_hash_imports: MK_FP(*retaddr, *retaddr)()
+   claude/TP/PE  2fbc7a015f/full: DeleteFileA/W
+   claude/TP/PE  3b3509f63c/full: SOFTWARE\Classes\CLSID\...\ProgID
+   claude/TP/PE  3b3509f63c/full: IMAGE_REL_BASED_HIGHLOW
+   claude/TP/PE  1a39c230fc/full: ShowWindow SW_HIDE
+   claude/TP/PE  2d39ac6cc0/full: VirtualProtect(Ex)
+   claude/TP/PE  2d39ac6cc0/full: GetModuleInformation(0,0,0,0)
+   claude/TP/PE  2d39ac6cc0/full: Sleep(20)
+   claude/TP/PE  2d39ac6cc0/full: is_packed=false
+   claude/TP/nonPE  0c8ec28717/full: oletools
+   claude/TP/nonPE  2f746b7a53/full: MK_FP(retaddr,...)
+   claude/TP/nonPE  3b4c6148c3/full: oledump.py
+   claude/TP/nonPE  1a0d5d20d5/full: oletools
+   claude/TP/nonPE  1b7a05712f/full: oletools
+   claude/TP/nonPE  0e71436738/no_hash: file_type: PE
+   claude/TP/nonPE  1b3feab547/no_hash: %TEMP%
+   claude/TP/nonPE  2f746b7a53/no_hash: MK_FP(retaddr)()
+   gemini/FP/nonPE  4a6babbdc2/no_hash_imports: eqnedt32.exe
+   gemini/FP/nonPE  4a6babbdc2/no_hash_imports: cmd.exe
+   gemini/TP/PE  2e14d5c527/full: (VirtualAlloc)
+   gemini/TP/PE  2e14d5c527/full: ExitProcess
+   gemini/TP/PE  2e14d5c527/full: RegOpenKey
+   gemini/TP/PE  2e14d5c527/full: (ExitProcess)
+   gemini/TP/PE  2e7c584b53/full: HKLM\SOFTWARE\2777
+   gemini/TP/PE  2e7c584b53/full: PAGE_EXECUTE_READWRITE
+   gemini/TP/PE  2e7c584b53/full: 'S'
+   gemini/TP/PE  2f482b8d7c/full: PAGE_EXECUTE_READWRITE
+   gemini/TP/nonPE  2f746b7a53/no_hash: EQNEDT32.EXE
+   gpt/FP/PE  d452408022/no_hash: pe_info.dll
+   gpt/TP/PE  3b3509f63c/full: MEM_COMMIT | MEM_RESERVE
+   gpt/TP/PE  3b3509f63c/full: SOFTWARE\Classes\CLSID\{00000542-0000-0010-8000-00AA006D2EA4}\ProgID
+   gpt/TP/PE  1a39c230fc/full: Sleep(4000)
+   gpt/TP/PE  2d39ac6cc0/full: GetModuleInformation(0,0,0,0)
+   gpt/TP/PE  2e7c584b53/full: PAGE_EXECUTE_READWRITE
+   gpt/TP/PE  2e7c584b53/full: %windir%\system32\cabinet.dll
+   gpt/TP/PE  3d1fb7b18a/full: atl.dll
+   gpt/TP/PE  1a1c278fa9/full: SendInput(0,0,0)

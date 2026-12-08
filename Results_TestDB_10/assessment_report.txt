@@ -1,0 +1,83 @@
+======================================================================
+  LLM MALWARE DETECTION ASSESSMENT REPORT — Dike Dataset
+  Generated : 2026-05-23T16:50:04.324697+00:00
+  Dataset   : TestLLM_10files + TestLLM_10files
+======================================================================
+  Total samples : 22
+  Ground truth  : malware=12  benign=10  unknown=0
+
+──────────────────────────────────────────────────────────────────────
+  Model                           Acc   Prec    Rec     F1   Spec   Conf    Lat
+──────────────────────────────────────────────────────────────────────
+  gpt-5.4                       63.6% 100.0%  33.3%  50.0% 100.0%  88.6%  11.1s
+  claude-sonnet-4-6            100.0% 100.0% 100.0% 100.0% 100.0%  88.9%  29.3s
+  gemini-2.5-flash              86.4%  90.9%  83.3%  87.0%  90.0%  96.1%   4.8s
+──────────────────────────────────────────────────────────────────────
+
+  Detailed metrics per model:
+
+  [gpt-5.4]
+    Samples      : 22  valid=22  errors=0
+    Verdict YES  : 4  (18.2%)
+    Verdict NO   : 18  (81.8%)
+    Report rate  : 100.0%
+    Avg conf     : 88.6%
+    Avg latency  : 11.05s
+    Confusion matrix:
+      Predicted →   Malware   Benign
+      GT Malware    TP=4      FN=8
+      GT Benign     FP=0      TN=10
+    Accuracy   : 63.6%
+    Precision  : 100.0%
+    Recall/TPR : 33.3%
+    Specificity: 100.0%
+    F1 Score   : 50.0%
+
+  [claude-sonnet-4-6]
+    Samples      : 22  valid=22  errors=0
+    Verdict YES  : 12  (54.5%)
+    Verdict NO   : 10  (45.5%)
+    Report rate  : 100.0%
+    Avg conf     : 88.9%
+    Avg latency  : 29.30s
+    Confusion matrix:
+      Predicted →   Malware   Benign
+      GT Malware    TP=12     FN=0
+      GT Benign     FP=0      TN=10
+    Accuracy   : 100.0%
+    Precision  : 100.0%
+    Recall/TPR : 100.0%
+    Specificity: 100.0%
+    F1 Score   : 100.0%
+
+  [gemini-2.5-flash]
+    Samples      : 22  valid=22  errors=0
+    Verdict YES  : 11  (50.0%)
+    Verdict NO   : 11  (50.0%)
+    Report rate  : 100.0%
+    Avg conf     : 96.1%
+    Avg latency  : 4.75s
+    Confusion matrix:
+      Predicted →   Malware   Benign
+      GT Malware    TP=10     FN=2
+      GT Benign     FP=1      TN=9
+    Accuracy   : 86.4%
+    Precision  : 90.9%
+    Recall/TPR : 83.3%
+    Specificity: 90.0%
+    F1 Score   : 87.0%
+
+──────────────────────────────────────────────────────────────────────
+  Column legend:
+  Acc   = Accuracy        = (TP+TN)/(TP+TN+FP+FN)
+  Prec  = Precision       = TP/(TP+FP)
+  Rec   = Recall/TPR      = TP/(TP+FN)  [malware detection rate]
+  F1    = F1 Score        = 2*Prec*Rec/(Prec+Rec)
+  Spec  = Specificity/TNR = TN/(TN+FP)  [benign detection rate]
+  Conf  = Average confidence score
+  Lat   = Average API latency (seconds)
+  YES%  = % samples predicted as malware
+  NO%   = % samples predicted as benign
+  Rpt%  = Report generation rate (valid report / YES verdicts)
+
+======================================================================
