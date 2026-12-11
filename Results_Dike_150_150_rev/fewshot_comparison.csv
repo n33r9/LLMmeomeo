@@ -1,0 +1,4 @@
+﻿Model,Shot%,FeatureSet,N_test,Acc,Prec,Recall,F1,Spec,Conf,Lat(s),ErrRate,TokIn_tot,TokOut_tot,TokEst_tot,TokIn_avg
+claude-opus-4-7,0%,full,300,95.0%,93.0%,97.3%,95.1%,92.7%,85.1%,17.3,0.0%,12811673,249448,5814364,42705.6
+claude-opus-4-7,0%,no_imports,300,94.7%,90.8%,99.3%,94.9%,90.0%,85.5%,16.6,0.0%,11218975,246845,5054538,37396.6
+claude-opus-4-7,0%,no_graphs,300,94.3%,90.8%,98.7%,94.6%,90.0%,85.7%,16.3,0.0%,10518801,242838,4473145,35062.7

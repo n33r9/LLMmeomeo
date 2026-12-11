@@ -1,0 +1,150 @@
+{
+  "experiment": "few_shot_feature_set_comparison",
+  "assessed_at": "2026-10-29T01:54:04.931165+00:00",
+  "total_samples": 300,
+  "gt_counts": {
+    "malware": 150,
+    "benign": 150
+  },
+  "shot_pcts": [
+    0
+  ],
+  "feature_sets": [
+    "full",
+    "no_imports",
+    "no_graphs"
+  ],
+  "seed": 42,
+  "models": {
+    "claude": {
+      "0": {
+        "full": {
+          "metrics": {
+            "total": 300,
+            "valid_calls": 300,
+            "errors": 0,
+            "error_rate": 0.0,
+            "verdict_yes": 157,
+            "verdict_no": 143,
+            "verdict_yes_rate": 0.5233,
+            "verdict_no_rate": 0.4767,
+            "report_ok": 157,
+            "report_rate": 1.0,
+            "avg_confidence": 0.8509,
+            "avg_latency_s": 17.29,
+            "has_ground_truth": true,
+            "confusion": {
+              "TP": 146,
+              "FP": 11,
+              "TN": 139,
+              "FN": 4
+            },
+            "accuracy": 0.95,
+            "precision": 0.9299,
+            "recall": 0.9733,
+            "f1_score": 0.9511,
+            "specificity": 0.9267,
+            "token_stats": {
+              "n_samples": 300,
+              "tokens_in_total": 12811673,
+              "tokens_out_total": 249448,
+              "tokens_in_avg": 42705.6,
+              "tokens_out_avg": 831.5,
+              "tokens_total_api": 13061121,
+              "tokens_estimated_in_total": 5814364,
+              "tokens_estimated_in_avg": 19381.2,
+              "tokens_total_estimated": 6063812
+            }
+          },
+          "n_fewshot": 0,
+          "n_test": 300,
+          "fewshot_sha256s": []
+        },
+        "no_imports": {
+          "metrics": {
+            "total": 300,
+            "valid_calls": 300,
+            "errors": 0,
+            "error_rate": 0.0,
+            "verdict_yes": 164,
+            "verdict_no": 136,
+            "verdict_yes_rate": 0.5467,
+            "verdict_no_rate": 0.4533,
+            "report_ok": 164,
+            "report_rate": 1.0,
+            "avg_confidence": 0.8555,
+            "avg_latency_s": 16.61,
+            "has_ground_truth": true,
+            "confusion": {
+              "TP": 149,
+              "FP": 15,
+              "TN": 135,
+              "FN": 1
+            },
+            "accuracy": 0.9467,
+            "precision": 0.9085,
+            "recall": 0.9933,
+            "f1_score": 0.949,
+            "specificity": 0.9,
+            "token_stats": {
+              "n_samples": 300,
+              "tokens_in_total": 11218975,
+              "tokens_out_total": 246845,
+              "tokens_in_avg": 37396.6,
+              "tokens_out_avg": 822.8,
+              "tokens_total_api": 11465820,
+              "tokens_estimated_in_total": 5054538,
+              "tokens_estimated_in_avg": 16848.5,
+              "tokens_total_estimated": 5301383
+            }
+          },
+          "n_fewshot": 0,
+          "n_test": 300,
+          "fewshot_sha256s": []
+        },
+        "no_graphs": {
+          "metrics": {
+            "total": 300,
+            "valid_calls": 300,
+            "errors": 0,
+            "error_rate": 0.0,
+            "verdict_yes": 163,
+            "verdict_no": 137,
+            "verdict_yes_rate": 0.5433,
+            "verdict_no_rate": 0.4567,
+            "report_ok": 163,
+            "report_rate": 1.0,
+            "avg_confidence": 0.8566,
+            "avg_latency_s": 16.29,
+            "has_ground_truth": true,
+            "confusion": {
+              "TP": 148,
+              "FP": 15,
+              "TN": 135,
+              "FN": 2
+            },
+            "accuracy": 0.9433,
+            "precision": 0.908,
+            "recall": 0.9867,
+            "f1_score": 0.9457,
+            "specificity": 0.9,
+            "token_stats": {
+              "n_samples": 300,
+              "tokens_in_total": 10518801,
+              "tokens_out_total": 242838,
+              "tokens_in_avg": 35062.7,
+              "tokens_out_avg": 809.5,
+              "tokens_total_api": 10761639,
+              "tokens_estimated_in_total": 4473145,
+              "tokens_estimated_in_avg": 14910.5,
+              "tokens_total_estimated": 4715983
+            }
+          },
+          "n_fewshot": 0,
+          "n_test": 300,
+          "fewshot_sha256s": []
+        }
+      }
+    }
+  }
+}

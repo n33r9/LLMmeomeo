@@ -1,39 +1,39 @@
 """
 LLM Malware Detection — Few-Shot Experiment (MalDatabase)
 ==========================================================
-Phiên bản chuyển thể từ test_assess_LLMs_Dike_fewshot.py để chạy trên
-cơ sở dữ liệu malware khác với cấu trúc thư mục:
+Adapted from test_assess_LLMs_Dike_fewshot.py to run on
+a different malware database with the directory structure:
 
   pe_general_info/<family>/<[subfamily_]sha256>.general.json
   pe_reversed_info/<family>/[<subfamily>/]<sha256>_reversed.json
 
-Điểm khác biệt chính so với Dike flat-folder format:
-  • pe_general_info  : 1 cấp sâu (family/<file>.general.json)
-                       tên file có thể là <sha256>.general.json
-                       HOẶC <Subfamily>_<sha256>.general.json
-  • pe_reversed_info : 1 hoặc 2 cấp sâu (family/<file>_reversed.json
-                       HOẶC family/<subfamily>/<file>_reversed.json)
-  • Ground truth suy từ tên thư mục family:
+Main differences from the Dike flat-folder format:
+  • pe_general_info  : 1 level deep (family/<file>.general.json)
+                       the file name may be <sha256>.general.json
+                       OR <Subfamily>_<sha256>.general.json
+  • pe_reversed_info : 1 or 2 levels deep (family/<file>_reversed.json
+                       OR family/<subfamily>/<file>_reversed.json)
+  • Ground truth is inferred from the family directory name:
       - "AppAnyRun" folder "good" → benign
-      - Tên thư mục chứa từ khóa rõ ràng hoặc thuộc BENIGN_FAMILIES → benign
-      - Còn lại → malware
+      - Directory name contains an explicit keyword or belongs to BENIGN_FAMILIES → benign
+      - Everything else → malware
 
-Thiết kế thí nghiệm:
-  - Tỷ lệ few-shot: 0%, 1%, 5%, 10% của tổng dataset
-  - 0%  → zero-shot hoàn toàn
-  - X%  → lấy X% samples làm few-shot (stratified benign/malware),
-           phần còn lại làm test set
-  - Mỗi few-shot example chứa general_info (excerpt) + label thực tế
-  - Đánh giá: Accuracy, Precision, Recall, F1, Specificity
+Experiment design:
+  - Few-shot ratio: 0%, 1%, 5%, 10% of the whole dataset
+  - 0%  → fully zero-shot
+  - X%  → take X% of the samples as few-shot examples (stratified benign/malware),
+           the rest form the test set
+  - Each few-shot example holds general_info (excerpt) + the true label
+  - Evaluation: Accuracy, Precision, Recall, F1, Specificity
 
 Output:
   fewshot_results_maldatabase/
-    <model>_<pct>pct_results.jsonl     ← kết quả thô từng sample
-    fewshot_summary.json               ← tổng hợp kết quả
-    fewshot_comparison_table.txt       ← bảng so sánh dạng text
-    fewshot_comparison.csv             ← bảng so sánh dạng CSV
+    <model>_<pct>pct_results.jsonl     ← raw per-sample results
+    fewshot_summary.json               ← aggregated results
+    fewshot_comparison_table.txt       ← comparison table as text
+    fewshot_comparison.csv             ← comparison table as CSV
 
-CÁCH CHẠY:
+USAGE:
   python test_assess_LLMs_maldatabase_fewshot.py \\
       --api-key YOUR_KEY \\
       --general-dir  pe_general_info \\
@@ -42,7 +42,7 @@ CÁCH CHẠY:
       --models gpt claude gemini \\
       --seed 42
 
-  # Chỉ chạy 1 model, không reversed info:
+  # Run a single model, without reversed info:
   python test_assess_LLMs_maldatabase_fewshot.py \\
       --api-key KEY \\
       --general-dir pe_general_info \\
@@ -78,20 +78,20 @@ MODELS = {
     "gemini": "gemini-3.5-flash",
 }
 
-# Giới hạn ký tự reversed info trong prompt
+# Character limit for reversed info in the prompt
 MAX_REV_CHARS = 60_000
-# Giới hạn ký tự general_info của 1 few-shot example trong prompt
+# Character limit for the general_info of one few-shot example in the prompt
 MAX_GENERAL_PER_FEWSHOT = 3_000
-# Số few-shot examples tối đa (dù % tính ra nhiều hơn)
+# Maximum number of few-shot examples (even if the % works out higher)
 MAX_FEWSHOT_EXAMPLES = 20
 
 DEFAULT_SHOT_PCTS = [0, 1, 5, 10]
 
 # ─── Ground-truth inference ───────────────────────────────────────────────────
-# Các family/subfolder name được coi là BENIGN (case-insensitive substring match)
+# Family/subfolder names treated as BENIGN (case-insensitive substring match)
 BENIGN_FAMILY_KEYWORDS = {"good", "benign", "clean", "legitimate", "safe"}
 
-# Regex khớp sha256 hex (64 ký tự)
+# Regex matching a sha256 hex string (64 characters)
 SHA256_RE = re.compile(r"([0-9a-fA-F]{64})")
 
 
@@ -101,11 +101,11 @@ SHA256_RE = re.compile(r"([0-9a-fA-F]{64})")
 
 def _infer_ground_truth(family: str, subfamily: Optional[str]) -> Optional[bool]:
     """
-    Suy ground truth từ tên thư mục:
-      • Nếu family hoặc subfamily chứa keyword benign → False (benign)
-      • Nếu family là "AppAnyRun" và subfamily là "good" → False
-      • Còn lại → True (malware)
-    Trả về None nếu không thể xác định.
+    Infer ground truth from the directory names:
+      • If family or subfamily contains a benign keyword → False (benign)
+      • If family is "AppAnyRun" and subfamily is "good" → False
+      • Everything else → True (malware)
+    Returns None if it cannot be determined.
     """
     combined = (family + "/" + (subfamily or "")).lower()
     for kw in BENIGN_FAMILY_KEYWORDS:
@@ -114,7 +114,7 @@ def _infer_ground_truth(family: str, subfamily: Optional[str]) -> Optional[bool]
     # AppAnyRun/good pattern
     if family.lower() == "appanyrun" and subfamily and subfamily.lower() == "good":
         return False
-    # Mọi family có tên rõ là malware → True
+    # Any family with a clearly malicious name → True
     return True
 
 
@@ -123,7 +123,7 @@ def _infer_ground_truth(family: str, subfamily: Optional[str]) -> Optional[bool]
 # ════════════════════════════════════════════════════
 
 def truncate_reversed_info(rev: dict, max_chars: int = MAX_REV_CHARS) -> dict:
-    """Giảm kích thước reversed JSON xuống ≤ max_chars ký tự."""
+    """Shrink the reversed JSON to ≤ max_chars characters."""
     MAX_PSEUDO_PER_FUNC = 800
     MAX_FUNCS_KEPT      = 40
 
@@ -141,7 +141,7 @@ def truncate_reversed_info(rev: dict, max_chars: int = MAX_REV_CHARS) -> dict:
             cg["nodes"] = nodes
         return rev
 
-    # Xóa asm + cfg để giảm kích thước; cắt pseudocode
+    # Remove asm + cfg to reduce size; trim the pseudocode
     for fn in funcs:
         fn.pop("asm", None)
         fn.pop("cfg", None)
@@ -205,14 +205,14 @@ def truncate_reversed_info(rev: dict, max_chars: int = MAX_REV_CHARS) -> dict:
 
 
 # ════════════════════════════════════════════════════
-# DATASET LOADER  (cấu trúc maldatabase)
+# DATASET LOADER  (maldatabase structure)
 # ════════════════════════════════════════════════════
 
 def _build_reversed_index(reversed_dir: Path) -> dict:
     """
-    Xây dựng index: sha256 (lower) → Path của *_reversed.json.
-    Hỗ trợ cả cấu trúc 1 cấp (family/<sha256>_reversed.json)
-    và 2 cấp (family/subfamily/<sha256>_reversed.json).
+    Build an index: sha256 (lower) → Path of *_reversed.json.
+    Supports both the 1-level structure (family/<sha256>_reversed.json)
+    and the 2-level one (family/subfamily/<sha256>_reversed.json).
     """
     index = {}
     for rpath in reversed_dir.rglob("*_reversed.json"):
@@ -226,8 +226,8 @@ def _build_reversed_index(reversed_dir: Path) -> dict:
 
 def _extract_sha256_from_general(general: dict, gpath: Path) -> Optional[str]:
     """
-    Lấy sha256 từ nội dung JSON (hashes.sha256) hoặc từ tên file.
-    Ưu tiên JSON vì chính xác hơn.
+    Get the sha256 from the JSON content (hashes.sha256) or from the file name.
+    The JSON is preferred because it is more reliable.
     """
     sha256_from_json = (
         general.get("hashes", {}).get("sha256")
@@ -236,12 +236,12 @@ def _extract_sha256_from_general(general: dict, gpath: Path) -> Optional[str]:
     if sha256_from_json and len(sha256_from_json) == 64:
         return sha256_from_json.lower()
 
-    # Fallback: tìm 64 ký tự hex trong tên file
+    # Fallback: look for 64 hex characters in the file name
     m = SHA256_RE.search(gpath.stem)
     if m:
         return m.group(1).lower()
 
-    return None   # VD: Kraken_2.0.7.general.json → không có sha256
+    return None   # e.g. Kraken_2.0.7.general.json → no sha256
 
 
 def load_maldatabase_samples(
@@ -249,15 +249,15 @@ def load_maldatabase_samples(
     reversed_dir: Optional[Path],
 ) -> list[dict]:
     """
-    Load toàn bộ samples từ cấu trúc maldatabase.
+    Load all samples from the maldatabase structure.
 
     pe_general_info/<family>/<[subfamily_]sha256>.general.json
     pe_reversed_info/<family>/[<subfamily>/]<sha256>_reversed.json
 
-    Trả về list[dict] với các trường:
+    Returns list[dict] with the fields:
       sha256, family, subfamily, filename, is_malware_gt, general, reversed
     """
-    # Build reversed index một lần
+    # Build the reversed index once
     rev_index: dict = {}
     if reversed_dir and reversed_dir.exists():
         rev_index = _build_reversed_index(reversed_dir)
@@ -266,20 +266,20 @@ def load_maldatabase_samples(
     skipped = 0
 
     for gpath in sorted(general_dir.rglob("*.general.json")):
-        # ── Xác định family (và subfamily nếu có) ──────────────────────────
+        # ── Determine the family (and subfamily, if any) ───────────────────
         try:
             rel_parts = gpath.relative_to(general_dir).parts
         except ValueError:
             continue
 
         if len(rel_parts) < 2:
-            continue  # file nằm thẳng ở root → bỏ qua
+            continue  # file sits directly at the root → skip
 
         family    = rel_parts[0]
-        # Nếu có thêm cấp thư mục thì đó là subfamily
+        # An extra directory level is the subfamily
         subfamily = rel_parts[1] if len(rel_parts) > 2 else None
 
-        # ── Đọc JSON ───────────────────────────────────────────────────────
+        # ── Read the JSON ──────────────────────────────────────────────────
         try:
             general = json.loads(gpath.read_text(encoding="utf-8"))
         except Exception as e:
@@ -290,11 +290,11 @@ def load_maldatabase_samples(
         # ── sha256 ─────────────────────────────────────────────────────────
         sha256 = _extract_sha256_from_general(general, gpath)
         if sha256 is None:
-            # Không có sha256 → dùng tên file làm key (vd: Kraken_2.0.7)
+            # No sha256 → use the file name as the key (e.g. Kraken_2.0.7)
             sha256 = gpath.stem.replace(".general", "")
 
-        # ── Xác định subfamily từ tên file nếu chưa có ────────────────────
-        # Vd: Backdoor/AnsycRAT_<sha256>.general.json → subfamily = "AnsycRAT"
+        # ── Derive the subfamily from the file name if still missing ──────
+        # e.g. Backdoor/AnsycRAT_<sha256>.general.json → subfamily = "AnsycRAT"
         if subfamily is None:
             stem_noext = gpath.stem.replace(".general", "")
             m = SHA256_RE.search(stem_noext)
@@ -344,11 +344,11 @@ def stratified_split(
     seed:     int = 42,
 ) -> tuple[list[dict], list[dict]]:
     """
-    Tách dataset thành (few_shot_set, test_set) theo tỉ lệ shot_pct%.
-    Stratified: tỉ lệ benign/malware được giữ nguyên trong cả hai split.
-    Trả về (few_shot_samples, test_samples).
-    Nếu shot_pct == 0 → few_shot=[], test=toàn bộ.
-    Samples có GT=None luôn vào test_set (không dùng làm few-shot).
+    Split the dataset into (few_shot_set, test_set) at a ratio of shot_pct%.
+    Stratified: the benign/malware ratio is preserved in both splits.
+    Returns (few_shot_samples, test_samples).
+    If shot_pct == 0 → few_shot=[], test=everything.
+    Samples with GT=None always go to the test_set (never used as few-shot).
     """
     if shot_pct == 0:
         return [], list(samples)
@@ -372,7 +372,7 @@ def stratified_split(
     few_shot = mal_shot + ben_shot
     test_set = mal_test + ben_test + other_samples
 
-    # Giới hạn few-shot examples để không quá dài prompt
+    # Cap the few-shot examples so the prompt does not get too long
     if len(few_shot) > MAX_FEWSHOT_EXAMPLES:
         n_mal  = sum(1 for s in few_shot if s["is_malware_gt"] is True)
         n_ben  = sum(1 for s in few_shot if s["is_malware_gt"] is False)
@@ -399,22 +399,22 @@ threat intelligence, and incident response. You analyze PE binaries to determine
 
 def _format_fewshot_example(sample: dict, idx: int) -> str:
     """
-    Chuyển 1 sample có ground truth thành chuỗi few-shot example cho prompt.
-    Chỉ dùng general_info (đã cắt ngắn) + verdict thực tế.
+    Turn 1 sample with ground truth into a few-shot example string for the prompt.
+    Uses only general_info (shortened) + the true verdict.
     """
     is_mal    = sample["is_malware_gt"]
     label_str = "Malware" if is_mal else "Benign"
 
-    # Lấy thông tin bổ sung từ family/subfamily để làm example rõ ràng hơn
+    # Pull extra info from family/subfamily to make the example clearer
     family_info = sample["family"]
     if sample.get("subfamily"):
         family_info += f" / {sample['subfamily']}"
 
-    # Cắt general_info để tránh prompt quá dài
+    # Trim general_info to keep the prompt from getting too long
     general_str = json.dumps(sample["general"], indent=2, ensure_ascii=False)
     if len(general_str) > MAX_GENERAL_PER_FEWSHOT:
         g = sample["general"]
-        # Lọc bỏ mảng strings lớn, giữ các trường quan trọng
+        # Drop the large strings array, keep the important fields
         trimmed = {
             "file_name":   g.get("file_name"),
             "hashes":      g.get("hashes"),
@@ -444,7 +444,7 @@ CONFIDENCE: {"95%" if is_mal else "90%"}
 
 
 def build_fewshot_block(few_shot_samples: list[dict]) -> str:
-    """Tạo phần few-shot examples trong prompt."""
+    """Build the few-shot examples part of the prompt."""
     if not few_shot_samples:
         return ""
 
@@ -470,7 +470,7 @@ def build_user_prompt(
     few_shot_samples: list[dict],
     max_rev_chars:    int = MAX_REV_CHARS,
 ) -> str:
-    """Xây dựng prompt với few-shot block động."""
+    """Build the prompt with a dynamic few-shot block."""
 
     fewshot_block = build_fewshot_block(few_shot_samples)
     general_str   = json.dumps(general_info, indent=2, ensure_ascii=False)
@@ -619,7 +619,7 @@ def parse_response(text: str) -> dict:
 # ════════════════════════════════════════════════════
 
 def compute_metrics(results: list[dict]) -> dict:
-    """Tính đầy đủ metrics (confusion matrix + classification nếu có GT)."""
+    """Compute the full metrics (confusion matrix + classification if GT is available)."""
     error_cnt = yes_cnt = no_cnt = report_ok = 0
     total_conf = total_lat = 0.0
     n_valid    = 0
@@ -696,7 +696,7 @@ def compute_metrics(results: list[dict]) -> dict:
 
 
 # ════════════════════════════════════════════════════
-# RUNNER — một lần chạy (1 model × 1 shot_pct)
+# RUNNER — a single run (1 model × 1 shot_pct)
 # ════════════════════════════════════════════════════
 
 def run_one_experiment(
@@ -711,9 +711,9 @@ def run_one_experiment(
     max_rev_chars:    int   = MAX_REV_CHARS,
 ) -> list[dict]:
     """
-    Chạy đánh giá cho 1 (model, shot_pct).
-    Hỗ trợ resume: đọc kết quả cũ từ JSONL nếu có.
-    Trả về list[record] (toàn bộ kết quả test set).
+    Run the evaluation for 1 (model, shot_pct).
+    Supports resume: reads earlier results from the JSONL if present.
+    Returns list[record] (all test-set results).
     """
     tag          = f"{model_key}_{shot_pct}pct"
     results_file = output_dir / f"{tag}_results.jsonl"
@@ -747,7 +747,7 @@ def run_one_experiment(
             gt_tag = ("M" if sample["is_malware_gt"] is True
                       else "B" if sample["is_malware_gt"] is False
                       else "?")
-            # Hiển thị family/subfamily để dễ theo dõi
+            # Show family/subfamily to make progress easier to follow
             family_tag = sample["family"]
             if sample.get("subfamily"):
                 family_tag += f"/{sample['subfamily']}"
@@ -869,7 +869,7 @@ def build_comparison_table(
         "",
         "  Column legend:",
         "  Shot%   = % dataset used as few-shot examples (0% = zero-shot)",
-        "  N_test  = số samples trong test set",
+        "  N_test  = number of samples in the test set",
         "  Acc     = Accuracy       = (TP+TN)/(TP+TN+FP+FN)",
         "  Prec    = Precision      = TP/(TP+FP)",
         "  Recall  = Recall/TPR     = TP/(TP+FN) — malware detection rate",
@@ -961,7 +961,7 @@ def run_fewshot_experiment(
 
             _print_inline_metrics(model_id, pct, len(few_shot), metrics)
 
-    # ── Lưu summary JSON ─────────────────────────────────
+    # ── Save the summary JSON ────────────────────────────
     summary = {
         "experiment":    "few_shot_comparison_maldatabase",
         "assessed_at":   datetime.now(timezone.utc).isoformat(),
@@ -1023,21 +1023,21 @@ def main():
         formatter_class=argparse.RawDescriptionHelpFormatter,
         epilog="""
 Examples:
-  # Chạy cả 3 model với reversed info:
+  # Run all 3 models with reversed info:
   python test_assess_LLMs_maldatabase_fewshot.py \\
       --api-key YOUR_KEY \\
       --general-dir  pe_general_info \\
       --reversed-dir pe_reversed_info \\
       --shot-pcts 0 1 5 10
 
-  # Chỉ chạy claude, không reversed info:
+  # Run only claude, without reversed info:
   python test_assess_LLMs_maldatabase_fewshot.py \\
       --api-key KEY \\
       --general-dir pe_general_info \\
       --shot-pcts 0 5 \\
       --models claude
 
-  # Giới hạn 50 samples để test nhanh:
+  # Limit to 50 samples for a quick test:
   python test_assess_LLMs_maldatabase_fewshot.py \\
       --api-key KEY \\
       --general-dir pe_general_info \\
@@ -1048,30 +1048,30 @@ Examples:
     )
 
     parser.add_argument("--api-key", required=True,
-                        help="API key cho orimise.com")
+                        help="API key for orimise.com")
     parser.add_argument("--general-dir", default="pe_general_info",
-                        help="Thư mục gốc pe_general_info (default: pe_general_info)")
+                        help="Root directory of pe_general_info (default: pe_general_info)")
     parser.add_argument("--reversed-dir", default=None,
-                        help="Thư mục gốc pe_reversed_info (optional)")
+                        help="Root directory of pe_reversed_info (optional)")
 
     exp = parser.add_argument_group("Experiment parameters")
     exp.add_argument("--shot-pcts", nargs="+", type=int, default=DEFAULT_SHOT_PCTS,
                      metavar="PCT",
-                     help=f"Danh sách tỷ lệ few-shot (%%) (default: {DEFAULT_SHOT_PCTS})")
+                     help=f"List of few-shot ratios (%%) (default: {DEFAULT_SHOT_PCTS})")
     exp.add_argument("--seed", type=int, default=42,
-                     help="Random seed cho stratified split (default: 42)")
+                     help="Random seed for the stratified split (default: 42)")
     exp.add_argument("--models", nargs="*",
-                     help="Chọn model: gpt claude gemini (default: cả 3)")
+                     help="Models to run: gpt claude gemini (default: all 3)")
     exp.add_argument("--max-rev-chars", type=int, default=MAX_REV_CHARS,
-                     help=f"Giới hạn ký tự reversed info trong prompt "
+                     help=f"Character limit for reversed info in the prompt "
                           f"(default: {MAX_REV_CHARS:,})")
     exp.add_argument("--limit", type=int, default=None,
-                     help="Giới hạn tổng số samples (để test nhanh)")
+                     help="Limit on the total number of samples (for a quick test)")
 
     parser.add_argument("--output",  default="fewshot_results_maldatabase",
-                        help="Thư mục lưu kết quả (default: fewshot_results_maldatabase)")
+                        help="Output directory for results (default: fewshot_results_maldatabase)")
     parser.add_argument("--delay",   type=float, default=1.0,
-                        help="Delay giữa API calls (giây, default: 1.0)")
+                        help="Delay between API calls (seconds, default: 1.0)")
 
     args = parser.parse_args()
 
@@ -1080,32 +1080,32 @@ Examples:
     if args.models:
         MODELS = {k: v for k, v in MODELS.items() if k in args.models}
         if not MODELS:
-            print(f"[ERR] Không tìm thấy model nào trong: {args.models}")
+            print(f"[ERR] No model found among: {args.models}")
             return
 
     # Validate shot_pcts
     for pct in args.shot_pcts:
         if not (0 <= pct <= 50):
-            print(f"[ERR] shot_pct phải trong khoảng 0–50, nhận được: {pct}")
+            print(f"[ERR] shot_pct must be within 0–50, got: {pct}")
             return
 
     general_dir  = Path(args.general_dir)
     reversed_dir = Path(args.reversed_dir) if args.reversed_dir else None
 
     if not general_dir.exists():
-        print(f"[ERR] general-dir không tồn tại: {general_dir}")
+        print(f"[ERR] general-dir does not exist: {general_dir}")
         return
 
     print("\n[*] Loading MalDatabase samples...")
     all_samples = load_maldatabase_samples(general_dir, reversed_dir)
 
     if not all_samples:
-        print("[ERR] Không tìm thấy sample nào.")
+        print("[ERR] No samples found.")
         return
 
-    # Giới hạn samples nếu --limit
+    # Limit the samples if --limit is given
     if args.limit and args.limit < len(all_samples):
-        # Stratified limit: giữ tỉ lệ malware/benign
+        # Stratified limit: keep the malware/benign ratio
         rng = random.Random(args.seed)
         mal = [s for s in all_samples if s["is_malware_gt"] is True]
         ben = [s for s in all_samples if s["is_malware_gt"] is False]
@@ -1120,7 +1120,7 @@ Examples:
               f"({n_mal} malware, {n_ben} benign, {max(0,n_unk)} unknown)")
 
     if not any(s["is_malware_gt"] is not None for s in all_samples):
-        print("[WARN] Không có ground truth nào — metrics sẽ không có Accuracy/F1/etc.")
+        print("[WARN] No ground truth at all — metrics will lack Accuracy/F1/etc.")
 
     run_fewshot_experiment(
         api_key       = args.api_key,

@@ -1,0 +1,99 @@
+{
+  "assessed_at": "2026-05-23T16:50:04.324697+00:00",
+  "dataset": "TestLLM_10files + TestLLM_10files",
+  "total_samples": 22,
+  "gt_counts": {
+    "malware": 12,
+    "benign": 10,
+    "unknown": 0
+  },
+  "models": {
+    "gpt": {
+      "model_id": "gpt-5.4",
+      "metrics": {
+        "total": 22,
+        "valid_calls": 22,
+        "errors": 0,
+        "error_rate": 0.0,
+        "verdict_yes": 4,
+        "verdict_no": 18,
+        "verdict_yes_rate": 0.1818,
+        "verdict_no_rate": 0.8182,
+        "report_ok": 4,
+        "report_rate": 1.0,
+        "avg_confidence": 0.8859,
+        "avg_latency_s": 11.05,
+        "has_ground_truth": true,
+        "confusion": {
+          "TP": 4,
+          "FP": 0,
+          "TN": 10,
+          "FN": 8
+        },
+        "accuracy": 0.6364,
+        "precision": 1.0,
+        "recall": 0.3333,
+        "f1_score": 0.5,
+        "specificity": 1.0
+      }
+    },
+    "claude": {
+      "model_id": "claude-sonnet-4-6",
+      "metrics": {
+        "total": 22,
+        "valid_calls": 22,
+        "errors": 0,
+        "error_rate": 0.0,
+        "verdict_yes": 12,
+        "verdict_no": 10,
+        "verdict_yes_rate": 0.5455,
+        "verdict_no_rate": 0.4545,
+        "report_ok": 12,
+        "report_rate": 1.0,
+        "avg_confidence": 0.8895,
+        "avg_latency_s": 29.3,
+        "has_ground_truth": true,
+        "confusion": {
+          "TP": 12,
+          "FP": 0,
+          "TN": 10,
+          "FN": 0
+        },
+        "accuracy": 1.0,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1_score": 1.0,
+        "specificity": 1.0
+      }
+    },
+    "gemini": {
+      "model_id": "gemini-2.5-flash",
+      "metrics": {
+        "total": 22,
+        "valid_calls": 22,
+        "errors": 0,
+        "error_rate": 0.0,
+        "verdict_yes": 11,
+        "verdict_no": 11,
+        "verdict_yes_rate": 0.5,
+        "verdict_no_rate": 0.5,
+        "report_ok": 11,
+        "report_rate": 1.0,
+        "avg_confidence": 0.9614,
+        "avg_latency_s": 4.75,
+        "has_ground_truth": true,
+        "confusion": {
+          "TP": 10,
+          "FP": 1,
+          "TN": 9,
+          "FN": 2
+        },
+        "accuracy": 0.8636,
+        "precision": 0.9091,
+        "recall": 0.8333,
+        "f1_score": 0.8696,
+        "specificity": 0.9
+      }
+    }
+  }
+}

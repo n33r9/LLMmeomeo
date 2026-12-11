@@ -1,0 +1,12 @@
+[*] Matched 300/300 test samples
+
+feature_set      hasRev  trunc  names   fcg  cfg>0  asm>0 funcs med fcgN med  gen med  rev med
+full                288    135     36   252      0      0        40       40    29862    43262
+no_hash             288    135     36   252      0      0        40       40    29658    43262
+no_hash_imports     288    135     36   252      0      0        40       40    18680    43262
+no_hash_cfgs        288     95      0     0      0      0        40        0    29658    34476
+no_imports          288    135     36   252      0      0        40       40    18884    43262
+no_graphs           288    135     36     0      0      0        40        0    29862    18290
+
+[*] no_hash -> no_hash_cfgs: kept-function count differs on 85 samples (truncation confound)
+[*] mean original functions: 192

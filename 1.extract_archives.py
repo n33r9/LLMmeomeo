@@ -102,7 +102,7 @@ def extract_archive(archive_path: Path, dest_dir: Path, password: Optional[str] 
 def extract_all_archives(dataset_dir: Path, output_dir: Path, password: Optional[str] = None) -> int:
     """
     Recursively extract all archives from dataset_dir.
-    Preserves original folder structure: dataset_dir/family/archive → output_dir/family/pe_files
+    Preserves original folder structure: dataset_dir/family/archive -> output_dir/family/pe_files
     Returns total number of PE files extracted.
     """
     dataset_dir = dataset_dir.resolve()
@@ -118,7 +118,6 @@ def extract_all_archives(dataset_dir: Path, output_dir: Path, password: Optional
     print(f"  Output : {output_dir}")
     print(f"{'='*60}\n")
     
-    # Find all archives recursively
     for archive_path in sorted(dataset_dir.rglob('*')):
         if not archive_path.is_file() or archive_path.suffix.lower() not in ARCHIVE_EXTS:
             continue
@@ -165,7 +164,6 @@ def extract_all_archives(dataset_dir: Path, output_dir: Path, password: Optional
         except Exception as e:
             print(f"  [ERROR] Failed to extract {archive_path.name}: {e}")
         finally:
-            # Clean up temp extraction folder
             try:
                 import shutil
                 if tmp_extract.exists():
@@ -173,7 +171,6 @@ def extract_all_archives(dataset_dir: Path, output_dir: Path, password: Optional
             except Exception:
                 pass
     
-    # Clean up temp root
     try:
         import shutil
         tmp_root = output_dir / '__tmp__'
@@ -182,7 +179,6 @@ def extract_all_archives(dataset_dir: Path, output_dir: Path, password: Optional
     except Exception:
         pass
     
-    # Print summary
     print(f"\n{'='*60}")
     print(f"  SUMMARY")
     print(f"{'='*60}")

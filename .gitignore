@@ -1,6 +1,12 @@
 __pycache__
 .vscode
-Database_*
-Processed_*
-Results_*
 *.zip
+
+# Data folders: keep the folder layout (.gitkeep), ignore the contents.
+# Database_* and Processed_*/malware hold live malware samples.
+Database_*/**
+Processed_*/**
+!Database_*/**/
+!Processed_*/**/
+!Database_*/**/.gitkeep
+!Processed_*/**/.gitkeep

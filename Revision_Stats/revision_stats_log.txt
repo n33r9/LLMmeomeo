@@ -1,0 +1,80 @@
+
+=== Subset: all (N=300, malware=150) ===
+model    fs               Nval fail   TP   FP   TN   FN    Acc   Prec    Rec     F1   Spec    Cov    E2E  F1 95% CI
+claude   full              295    5  148   15  130    2  94.24  90.80  98.67  94.57  89.66  98.33  92.67  [92.2, 96.8]
+claude   no_hash           299    1  149   13  137    0  95.65  91.98 100.00  95.82  91.33  99.67  95.33  [93.7, 97.7]
+claude   no_hash_imports   300    0  150   13  137    0  95.67  92.02 100.00  95.85  91.33 100.00  95.67  [93.8, 97.7]
+claude   no_hash_cfgs      297    3  150   14  133    0  95.29  91.46 100.00  95.54  90.48  99.00  94.33  [93.5, 97.7]
+gemini   full              300    0  129    5  145   21  91.33  96.27  86.00  90.85  96.67 100.00  91.33  [87.2, 94.1]
+gemini   no_hash           297    3  121    1  149   26  90.91  99.18  82.31  89.96  99.33  99.00  90.00  [85.9, 93.5]
+gemini   no_hash_imports   297    3  125    3  147   22  91.58  97.66  85.03  90.91  98.00  99.00  90.67  [87.1, 94.2]
+gemini   no_hash_cfgs      298    2  126    2  148   22  91.95  98.44  85.14  91.30  98.67  99.33  91.33  [87.6, 94.7]
+gpt      full              298    2  121    8  142   27  88.26  93.80  81.76  87.36  94.67  99.33  87.67  [83.1, 91.2]
+gpt      no_hash           292    8  128    5  143   16  92.81  96.24  88.89  92.42  96.62  97.33  90.33  [89.0, 95.4]
+gpt      no_hash_imports   285   15  101    1  144   39  85.96  99.02  72.14  83.47  99.31  95.00  81.67  [78.1, 88.2]
+gpt      no_hash_cfgs      288   12  104    0  144   40  86.11 100.00  72.22  83.87 100.00  96.00  82.67  [78.5, 88.6]
+
+  Paired comparisons (all): ΔF1 = F1(B) − F1(A) on jointly valid samples
+  claude       full -> no_hash          n=294 ΔF1= +1.29 pp [+0.30, +2.64]  b= 0 c= 4 p=0.1250 p_holm=0.7500
+  claude    no_hash -> no_hash_imports  n=299 ΔF1= +0.00 pp [+0.00, +0.00]  b= 0 c= 0 p=1.0000 p_holm=1.0000
+  claude    no_hash -> no_hash_cfgs     n=296 ΔF1= -0.31 pp [-0.94, +0.00]  b= 1 c= 0 p=1.0000 p_holm=1.0000
+  gemini       full -> no_hash          n=297 ΔF1= -0.68 pp [-3.19, +1.65]  b= 6 c= 5 p=1.0000 p_holm=1.0000
+  gemini    no_hash -> no_hash_imports  n=294 ΔF1= +0.97 pp [-1.08, +3.28]  b= 3 c= 5 p=0.7266 p_holm=1.0000
+  gemini    no_hash -> no_hash_cfgs     n=295 ΔF1= +1.30 pp [-0.59, +3.42]  b= 2 c= 5 p=0.4531 p_holm=1.0000
+  gpt          full -> no_hash          n=290 ΔF1= +5.09 pp [+1.29, +9.09]  b= 7 c=20 p=0.0192 p_holm=0.1341
+  gpt       no_hash -> no_hash_imports  n=277 ΔF1= -7.71 pp [-12.43, -3.36]  b=22 c= 6 p=0.0037 p_holm=0.0335
+  gpt       no_hash -> no_hash_cfgs     n=280 ΔF1= -7.48 pp [-12.40, -3.00]  b=24 c= 8 p=0.0070 p_holm=0.0560
+
+=== Subset: pe_only (N=257, malware=124) ===
+model    fs               Nval fail   TP   FP   TN   FN    Acc   Prec    Rec     F1   Spec    Cov    E2E  F1 95% CI
+claude   full              252    5  124    2  126    0  99.21  98.41 100.00  99.20  98.44  98.05  97.28  [98.0, 100.0]
+claude   no_hash           257    0  124    1  132    0  99.61  99.20 100.00  99.60  99.25 100.00  99.61  [98.8, 100.0]
+claude   no_hash_imports   257    0  124    1  132    0  99.61  99.20 100.00  99.60  99.25 100.00  99.61  [98.8, 100.0]
+claude   no_hash_cfgs      254    3  124    1  129    0  99.61  99.20 100.00  99.60  99.23  98.83  98.44  [98.8, 100.0]
+gemini   full              257    0  123    0  133    1  99.61 100.00  99.19  99.60 100.00 100.00  99.61  [98.8, 100.0]
+gemini   no_hash           254    3  120    0  133    1  99.61 100.00  99.17  99.59 100.00  98.83  98.44  [98.7, 100.0]
+gemini   no_hash_imports   254    3  121    0  133    0 100.00 100.00 100.00 100.00 100.00  98.83  98.83  [100.0, 100.0]
+gemini   no_hash_cfgs      255    2  122    0  133    0 100.00 100.00 100.00 100.00 100.00  99.22  99.22  [100.0, 100.0]
+gpt      full              255    2  114    1  132    8  96.47  99.13  93.44  96.20  99.25  99.22  95.72  [93.5, 98.4]
+gpt      no_hash           251    6  117    2  129    3  98.01  98.32  97.50  97.91  98.47  97.67  95.72  [95.8, 99.6]
+gpt      no_hash_imports   243   14  100    1  128   14  93.83  99.01  87.72  93.02  99.22  94.55  88.72  [89.2, 96.3]
+gpt      no_hash_cfgs      246   11  104    0  127   15  93.90 100.00  87.39  93.27 100.00  95.72  89.88  [89.6, 96.4]
+
+  Paired comparisons (pe_only): ΔF1 = F1(B) − F1(A) on jointly valid samples
+  claude       full -> no_hash          n=252 ΔF1= +0.40 pp [+0.00, +1.20]  b= 0 c= 1 p=1.0000 p_holm=1.0000
+  claude    no_hash -> no_hash_imports  n=257 ΔF1= +0.00 pp [+0.00, +0.00]  b= 0 c= 0 p=1.0000 p_holm=1.0000
+  claude    no_hash -> no_hash_cfgs     n=254 ΔF1= +0.00 pp [+0.00, +0.00]  b= 0 c= 0 p=1.0000 p_holm=1.0000
+  gemini       full -> no_hash          n=254 ΔF1= +0.00 pp [-1.26, +1.26]  b= 1 c= 1 p=1.0000 p_holm=1.0000
+  gemini    no_hash -> no_hash_imports  n=251 ΔF1= +0.43 pp [+0.00, +1.29]  b= 0 c= 1 p=1.0000 p_holm=1.0000
+  gemini    no_hash -> no_hash_cfgs     n=252 ΔF1= +0.42 pp [+0.00, +1.28]  b= 0 c= 1 p=1.0000 p_holm=1.0000
+  gpt          full -> no_hash          n=249 ΔF1= +1.35 pp [-0.84, +3.66]  b= 2 c= 5 p=0.4531 p_holm=1.0000
+  gpt       no_hash -> no_hash_imports  n=237 ΔF1= -4.45 pp [-8.08, -1.42]  b=11 c= 2 p=0.0225 p_holm=0.2021
+  gpt       no_hash -> no_hash_cfgs     n=240 ΔF1= -3.81 pp [-7.77, -0.11]  b=13 c= 5 p=0.0963 p_holm=0.7700
+
+=== Subset: non_pe (N=43, malware=26) ===
+model    fs               Nval fail   TP   FP   TN   FN    Acc   Prec    Rec     F1   Spec    Cov    E2E  F1 95% CI
+claude   full               43    0   24   13    4    2  65.12  64.86  92.31  76.19  23.53 100.00  65.12  [68.9, 82.5]
+claude   no_hash            42    1   25   12    5    0  71.43  67.57 100.00  80.65  29.41  97.67  69.77  [76.2, 86.2]
+claude   no_hash_imports    43    0   26   12    5    0  72.09  68.42 100.00  81.25  29.41 100.00  72.09  [77.6, 86.7]
+claude   no_hash_cfgs       43    0   26   13    4    0  69.77  66.67 100.00  80.00  23.53 100.00  69.77  [76.5, 85.2]
+gemini   full               43    0    6    5   12   20  41.86  54.55  23.08  32.43  70.59 100.00  41.86  [12.1, 51.3]
+gemini   no_hash            43    0    1    1   16   25  39.53  50.00   3.85   7.14  94.12 100.00  39.53  [0.0, 20.7]
+gemini   no_hash_imports    43    0    4    3   14   22  41.86  57.14  15.38  24.24  82.35 100.00  41.86  [6.5, 43.2]
+gemini   no_hash_cfgs       43    0    4    2   15   22  44.19  66.67  15.38  25.00  88.24 100.00  44.19  [6.7, 44.4]
+gpt      full               43    0    7    7   10   19  39.53  50.00  26.92  35.00  58.82 100.00  39.53  [16.2, 52.6]
+gpt      no_hash            41    2   11    3   14   13  60.98  78.57  45.83  57.89  82.35  95.35  58.14  [37.5, 75.0]
+gpt      no_hash_imports    42    1    1    0   16   25  40.48 100.00   3.85   7.41 100.00  97.67  39.53  [0.0, 20.7]
+gpt      no_hash_cfgs       42    1    0    0   17   25  40.48   0.00   0.00   0.00 100.00  97.67  39.53  [0.0, 0.0]
+
+  Paired comparisons (non_pe): ΔF1 = F1(B) − F1(A) on jointly valid samples
+  claude       full -> no_hash          n= 42 ΔF1= +5.24 pp [+0.00, +12.15]  b= 0 c= 3 p=0.2500 p_holm=1.0000
+  claude    no_hash -> no_hash_imports  n= 42 ΔF1= +0.00 pp [+0.00, +0.00]  b= 0 c= 0 p=1.0000 p_holm=1.0000
+  claude    no_hash -> no_hash_cfgs     n= 42 ΔF1= -1.28 pp [-4.10, +0.00]  b= 1 c= 0 p=1.0000 p_holm=1.0000
+  gemini       full -> no_hash          n= 43 ΔF1=-25.29 pp [-44.44, -6.25]  b= 5 c= 4 p=1.0000 p_holm=1.0000
+  gemini    no_hash -> no_hash_imports  n= 43 ΔF1=+17.10 pp [-7.14, +40.00]  b= 3 c= 4 p=1.0000 p_holm=1.0000
+  gemini    no_hash -> no_hash_cfgs     n= 43 ΔF1=+17.86 pp [+0.00, +36.36]  b= 2 c= 4 p=0.6875 p_holm=1.0000
+  gpt          full -> no_hash          n= 41 ΔF1=+30.12 pp [+4.59, +54.29]  b= 5 c=15 p=0.0414 p_holm=0.3725
+  gpt       no_hash -> no_hash_imports  n= 40 ΔF1=-49.89 pp [-73.17, -22.12]  b=11 c= 4 p=0.1185 p_holm=0.8293
+  gpt       no_hash -> no_hash_cfgs     n= 40 ΔF1=-59.46 pp [-76.19, -38.89]  b=11 c= 3 p=0.0574 p_holm=0.4590
+
+[*] Wrote Revision_Stats\revision_summary.json and Revision_Stats\test_manifest.csv
